@@ -41,7 +41,7 @@ const MP_ICONS = {
     '0x0100':'💡','0x0101':'💡','0x0102':'💡','0x0103':'🌊','0x0104':'🚩','0x0105':'🌊','0x0106':'🌊',
     '0x0400':'⚠️','0x0401':'*','0x0402':'*','0x0403':'*','0x0404':'☠️','0x0405':'☠️','0x0406':'☠️','0x040a':'*','0x040b':'*','0x040c':'🌊','0x040d':'☠️','0x040e':'☠️',
     '0x0500':'⚓','0x0501':'⚓','0x0502':'⛔','0x0503':'🚫','0x0504':'⚠️','0x0505':'🛢️','0x0506':'⚓',
-    '0x0700':'depth','0x0701':'depth','0x0702':'depth',
+    '0x0700':'〰️','0x0701':'〰️','0x0702':'〰️',
     '0x1000':'🌊','0x1001':'🌊','0x1002':'🏝️','0x1003':'🏖️','0x1004':'🪨',
     '0x0a00':'🏭','0x0a01':'⛵','0x0a02':'⚓','0x0a03':'🧱','0x0a04':'⚓','0x0a05':'⚓','0x0a06':'🏭',
     '0x2000':'➡️','0x2001':'➡️','0x2002':'⛴️','0x2003':'➡️','0x2004':'➡️','0x2005':'↔️',
@@ -49,7 +49,7 @@ const MP_ICONS = {
 };
 
 const SEAMARK_ICONS = {
-    'rock':'*','wreck':'☠️','obstruction':'⚠️','depth':'depth',
+    'rock':'*','wreck':'☠️','obstruction':'⚠️','depth':'〰️',
     'light_major':'💡','light_minor':'💡','light_vessel':'💡','light_float':'💡','light_moire':'💡',
     'buoy_lateral':'🌊','buoy_cardinal':'🌊','buoy_safe_water':'🌊','buoy_special_purpose':'🌊','buoy_isolated_danger':'🌊','buoy_installation':'🌊','buoy_mooring':'⚓',
     'beacon_lateral':'🚩','beacon_cardinal':'🚩','beacon_safe_water':'🚩','beacon_special_purpose':'🚩','beacon_isolated_danger':'🚩',
@@ -109,7 +109,8 @@ function getGeoJSONColor(props) {
     for (const k of ordered) {
         if (props[k] && GEOJSON_COLORS[`${k}:${props[k]}`]) return GEOJSON_COLORS[`${k}:${props[k]}`];
     }
-    return autoColorFromString(JSON.stringify(props).slice(0, 40));
+    const key = Object.keys(props).sort().map(k => `${k}=${props[k]}`).join('|');
+    return autoColorFromString(key);
 }
 function getFillOpacity(props) {
     if (!props) return 0.5;

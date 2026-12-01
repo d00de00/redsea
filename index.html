@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<!-- ================= عناصر ثيم جارمن الإضافي (بدون شريط سفلي) ================= -->
+<!-- ================= عناصر ثيم جارمن الإضافي ================= -->
 <header class="garmin-only fixed top-0 left-0 right-0 z-30 flex-col" style="padding-top: var(--sat);" dir="ltr">
     <div class="garmin-compass-tape relative h-7 w-full overflow-hidden cursor-pointer" onclick="app.toggleCompass()" title="بوصلة جارمن العلوية">
         <div class="absolute inset-0 bg-black/55"></div>
@@ -265,7 +265,7 @@
     <button onclick="app.toggleGpsState()" title="حالة GPS" class="garmin-sq-btn gps-btn-ref"><i class="fa-solid fa-satellite-dish text-base"></i></button>
 </div>
 
-<div class="garmin-only garmin-box fixed left-3 z-20 px-3 py-2 min-w-[146px] text-center" style="bottom: calc(14px + var(--sab));" dir="rtl">
+<div class="garmin-only garmin-box flex-col fixed left-3 z-20 px-3 py-2 min-w-[146px] text-center" style="bottom: calc(14px + var(--sab));" dir="rtl">
     <div class="text-[10px] text-gray-300 font-bold">المسافة المتبقية</div>
     <div class="garmin-rem-ref num-font text-lg font-black text-amber-300 leading-tight">0.00 كم</div>
     <div class="border-t border-gray-600/80 mt-1 pt-1">
@@ -274,7 +274,7 @@
     </div>
 </div>
 
-<div class="garmin-only garmin-box fixed right-20 z-20 px-3 py-2 min-w-[162px] text-center cursor-pointer" onclick="app.copyCoords()" title="انقر لنسخ الإحداثيات" style="bottom: calc(14px + var(--sab));" dir="rtl">
+<div class="garmin-only garmin-box flex-col fixed right-20 z-20 px-3 py-2 min-w-[162px] text-center cursor-pointer" onclick="app.copyCoords()" title="انقر لنسخ الإحداثيات" style="bottom: calc(14px + var(--sab));" dir="rtl">
     <div class="text-[10px] text-gray-300 font-bold">موقع GPS</div>
     <div class="garmin-dmm-lat num-font text-xs font-extrabold text-white leading-snug" dir="ltr">N 21°00.538'</div>
     <div class="garmin-dmm-lng num-font text-xs font-extrabold text-white leading-snug" dir="ltr">E 039°15.325'</div>
@@ -428,17 +428,17 @@
 
 <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[92%] max-w-xs"></div>
 
-<!-- ملف الألوان المنفصل -->
 <script src="colors.js"></script>
 
 <script>
 const app = {
+    /* ================= الخصائص ================= */
     map: null,
     baseLayers: {},
     currentBaseMap: 'ocean',
     currentTheme: 'sea',
     autoLandscapeGarmin: false,
-    previousThemeBeforeLandscape: null,
+    prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63: null,
     THEMES: ['sea', 'garmin', 'night'],
     markerLayerGroup: null,
     measureLayerGroup: null,
@@ -485,10 +485,12 @@ const app = {
     liveWatchId: null,
     gpsActive: false,
     autoFollow: true,
+    _audioCtx: null,
 
     ROUTE_PALETTE: ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#f032e6','#469990','#9a6324','#42d4f4','#dcbeff','#000075','#800000'],
     MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal'],
 
+    /* ================= التهيئة ================= */
     init() {
         this.loadThemePreference();
         this.startClock();
@@ -530,15 +532,15 @@ const app = {
         const landscape = this.isLandscapeMode();
         if (landscape) {
             if (this.currentTheme !== 'garmin') {
-                this.previousThemeBeforeLandscape = this.currentTheme;
+                this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 = this.currentTheme;
                 this.autoLandscapeGarmin = true;
                 this.currentTheme = 'garmin';
                 this.applyTheme(notify);
             }
         } else if (this.autoLandscapeGarmin) {
             this.autoLandscapeGarmin = false;
-            this.currentTheme = this.previousThemeBeforeLandscape || 'sea';
-            this.previousThemeBeforeLandscape = null;
+            this.currentTheme = this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 || 'sea';
+            this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 = null;
             this.applyTheme(notify);
         }
     },
@@ -553,7 +555,7 @@ const app = {
 
     cycleTheme() {
         this.autoLandscapeGarmin = false;
-        this.previousThemeBeforeLandscape = null;
+        this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 = null;
         const idx = this.THEMES.indexOf(this.currentTheme);
         this.currentTheme = this.THEMES[(idx + 1) % this.THEMES.length];
         try { localStorage.setItem('redsea_theme', this.currentTheme); } catch (e) {}
@@ -618,11 +620,7 @@ const app = {
 
         if (!this.headingLine) {
             this.headingLine = L.polyline([origin, endPt], {
-                color,
-                weight: 3,
-                opacity: 0.88,
-                dashArray: '8, 6',
-                interactive: false
+                color, weight: 3, opacity: 0.88, dashArray: '8, 6', interactive: false
             }).addTo(this.headingLayerGroup);
         } else {
             this.headingLine.setLatLngs([origin, endPt]).setStyle({ color });
@@ -684,15 +682,26 @@ const app = {
         if ('wakeLock' in navigator) { try { this.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
     },
 
+    _getAudioCtx() {
+        if (!this._audioCtx) {
+            try { this._audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+        }
+        if (this._audioCtx && this._audioCtx.state === 'suspended') this._audioCtx.resume().catch(() => {});
+        return this._audioCtx;
+    },
+
     playProximityAlert() {
+        const ac = this._getAudioCtx();
+        if (!ac) return;
         try {
-            const ac = new (window.AudioContext || window.webkitAudioContext)();
             const osc = ac.createOscillator(), g = ac.createGain();
-            osc.type = 'sine'; osc.frequency.setValueAtTime(880, ac.currentTime);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ac.currentTime);
             g.gain.setValueAtTime(0.2, ac.currentTime);
             g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.6);
             osc.connect(g); g.connect(ac.destination);
             osc.start(); osc.stop(ac.currentTime + 0.6);
+            osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch (e) {} };
         } catch (e) {}
     },
 
@@ -813,8 +822,10 @@ const app = {
         });
     },
 
+    /* ✅ switchBaseMap محسّنة لإدارة طبقات uploaded */
     switchBaseMap(type) {
         if (this.currentBaseMap === type) return;
+
         if (type === 'uploaded') {
             const vis = Object.values(this.uploadedMaps).filter(m => m.visible);
             if (vis.length === 0) {
@@ -822,14 +833,32 @@ const app = {
                 return;
             }
         }
+
+        // أخفِ الخريطة الأساسية الحالية
         const cur = this.baseLayers[this.currentBaseMap];
         if (cur && this.map.hasLayer(cur)) this.map.removeLayer(cur);
+
+        // أخفِ كل طبقات uploaded عند مغادرة الوضع
+        if (this.currentBaseMap === 'uploaded') {
+            Object.values(this.uploadedMaps).forEach(m => {
+                if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+            });
+        }
+
         this.currentBaseMap = type;
-        if (type !== 'uploaded') this.baseLayers[type].addTo(this.map);
+
+        if (type !== 'uploaded') {
+            this.baseLayers[type].addTo(this.map);
+        } else {
+            Object.values(this.uploadedMaps).forEach(m => {
+                if (m.visible && m.layer && !this.map.hasLayer(m.layer)) m.layer.addTo(this.map);
+            });
+            this.fitUploadedBounds();
+        }
+
         this.updateBaseMapButtons();
         const names = { ocean: 'خريطة الأعماق', satellite: 'القمر الصناعي', uploaded: 'الخريطة المرفوعة' };
         this.showToast(`🗺️ ${names[type]}`);
-        if (type === 'uploaded') this.fitUploadedBounds();
         this.closeMpUploadModal();
     },
 
@@ -850,7 +879,9 @@ const app = {
         const vis = Object.values(this.uploadedMaps).filter(m => m.visible);
         if (vis.length === 0) {
             this.showToast('🌊 عودة لخريطة الأعماق');
-            this.switchBaseMap('ocean');
+            this.currentBaseMap = 'ocean';
+            this.baseLayers.ocean.addTo(this.map);
+            this.updateBaseMapButtons();
         }
     },
 
@@ -984,10 +1015,15 @@ const app = {
         }
     },
 
+    /* ✅ إعادة الزرع آمنة */
     addMockMapElements() {
         let seeded = false;
         try { seeded = localStorage.getItem('redsea_seeded') === '1'; } catch (e) {}
-        if (seeded || Object.keys(this.customMarkers).length > 0) return;
+        if (seeded) return;
+        if (Object.keys(this.customMarkers).length > 0) {
+            try { localStorage.setItem('redsea_seeded', '1'); } catch (e) {}
+            return;
+        }
         this.addEditableMarker([21.020, 39.270], 'حريد', '🐟', false);
         this.addEditableMarker([21.008971, 39.255416], 'المرسى', '⚓', false);
         this.addEditableMarker([21.050, 39.230], 'منطقة خطر', '*', false);
@@ -1340,16 +1376,19 @@ const app = {
     openMpUploadModal() { this.renderUploadedMaps(); this._show('mpModal'); },
     closeMpUploadModal() { this._hide('mpModal'); },
 
+    /* ✅ toggleMeasureTool مع تأكيد الإلغاء */
     toggleMeasureTool() {
         if (this.measureActive && this.measurePoints.length > 1) {
             let n = Object.keys(this.savedRoutes).length + 1;
             while (this.savedRoutes[`مسار ${n}`]) n++;
-            const name = prompt('اسم المسار:', `مسار ${n}`);
+            const name = prompt('اسم المسار المحفوظ (إلغاء = تجاهل):', `مسار ${n}`);
             if (name && name.trim()) {
                 const cn = name.trim();
                 this.savedRoutes[cn] = { points: [...this.measurePoints], color: this.getNextRouteColor() };
                 this.saveToLocalStorage();
                 this.showToast(`💾 ${cn}`);
+            } else if (!confirm('⚠️ تجاهل المسار غير المحفوظ؟')) {
+                return;
             }
         }
         this.measureActive = !this.measureActive;
@@ -1389,7 +1428,6 @@ const app = {
         this.updateSailBar();
     },
 
-    /* ================= الإبحار على المسار المحدد ================= */
     getNavTarget() {
         if (this.sailRoute && this.sailRoute[this.sailIndex]) return this.sailRoute[this.sailIndex];
         return this.voyageDestination;
@@ -1426,7 +1464,6 @@ const app = {
         this.activeVoyage = { name: 'إبحار', origin: [...pts[0]], destination: [...pts[pts.length - 1]], waypoints: pts, sailIndex: 0, speedKnots: 10, distanceMeters: m, bearing: b, createdAt: new Date().toISOString(), status: 'planned' };
         try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) {}
 
-        // إنهاء وضع القياس مع إبقاء المسارات المحفوظة
         this.measureActive = false;
         const mb = document.getElementById('measureBtn'); if (mb) mb.classList.remove('circle-active');
         this.measurePoints = []; this.measureLine = null; this.homeLine = null;
@@ -1465,7 +1502,6 @@ const app = {
         });
     },
 
-    /* اتجاه السهم: اتجاه GPS ← اتجاه الحركة الفعلية ← البوصلة ← اتجاه النقطة التالية ← آخر اتجاه */
     computeArrowHeading(lat, lng, hd, sp) {
         let h = null;
         if (hd != null && !isNaN(hd) && (sp == null || sp > 0.3)) h = hd;
@@ -1574,589 +1610,416 @@ const app = {
         this.showToast('ألغي');
     },
 
+    /* ✅ toggleGpsState مكتملة */
     toggleGpsState() {
         this.gpsActive = !this.gpsActive;
         if (this.gpsActive) {
             this.setGpsVisualState(true);
-            this.showToast('🟢 GPS مفعل');
+            this.autoFollow = true;
             this.startLiveNavigation();
+            this.showToast('🛰️ GPS مفعّل');
         } else {
             this.setGpsVisualState(false);
-            this.showToast('⚪ GPS موقوف');
             this.stopLiveNavigation();
+            this.showToast('🛰️ GPS موقوف');
         }
     },
 
-    locateUser() {
-        this.gpsActive = true; this.autoFollow = true;
-        this.setGpsVisualState(true);
-        this.startLiveNavigation();
-        this.showToast('📡 جاري التحديد...');
-    },
-
-    checkProximityToCenter(lat, lng) {
-        const target = this.getNavTarget();
-        if (!target) return;
-        const d = this.map.distance([lat, lng], target);
-        if (this.sailRoute) {
-            const last = this.sailRoute.length - 1;
-            if (d <= 100) {
-                if (this.sailIndex < last) {
-                    this.sailIndex++;
-                    if (this.activeVoyage) { this.activeVoyage.sailIndex = this.sailIndex; try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) {} }
-                    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-                    this.playProximityAlert();
-                    this.updateSailMarkers();
-                    this.updateSailBar();
-                    this.showToast(`✅ تم بلوغ النقطة ${this.sailIndex} — التالية ${this.sailIndex + 1}/${this.sailRoute.length}`);
-                } else if (!this.voyageArrivalWarned) {
-                    this.voyageArrivalWarned = true;
-                    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
-                    this.playProximityAlert();
-                    this.showToast('🏁 وصلت إلى الوجهة');
-                }
-            } else if (d > 150 && this.sailIndex === last) this.voyageArrivalWarned = false;
-            return;
-        }
-        if (d <= 100 && !this.voyageArrivalWarned) {
-            this.voyageArrivalWarned = true;
-            if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
-            this.playProximityAlert();
-            this.showToast(`🚨 اقتراب — ${Math.round(d)} م`);
-        } else if (d > 150) this.voyageArrivalWarned = false;
-    },
-
+    /* ================= الملاحة الحية ================= */
     startLiveNavigation() {
         if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
-        if (this.liveWatchId !== null) navigator.geolocation.clearWatch(this.liveWatchId);
-        const lb = document.getElementById('locateBtn');
-        if (lb) lb.classList.add('circle-active');
+        if (this.liveWatchId != null) return;
         this.liveWatchId = navigator.geolocation.watchPosition(
-            (p) => {
-                const lat = p.coords.latitude, lng = p.coords.longitude;
-                const acc = p.coords.accuracy, sm = p.coords.speed, hd = p.coords.heading;
-                this.currentUserLatLng = [lat, lng];
-                if (hd != null && !isNaN(hd)) this.currentHeadingDeg = hd;
-                if (sm != null && sm >= 0) this.smoothSpeedMs = this.smoothSpeedMs == null ? sm : this.smoothSpeedMs * 0.7 + sm * 0.3;
-                const kmh = sm != null && sm >= 0 ? (sm * 3.6).toFixed(1) : '0.0';
-                const cs = hd != null && !isNaN(hd) ? `${Math.round(hd)}°` : '--°';
-                document.querySelectorAll('.nav-speed-ref').forEach(el => {
-                    el.innerHTML = `<i class="fa-solid fa-gauge text-cyan-700"></i> ${kmh} كم/س`;
-                });
-                document.querySelectorAll('.nav-course-ref').forEach(el => {
-                    el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${cs}`;
-                });
-                document.querySelectorAll('.garmin-speed-ref').forEach(el => { el.textContent = kmh; });
-                document.querySelectorAll('.garmin-course-ref').forEach(el => { el.textContent = cs; });
-                if (hd != null && !isNaN(hd) && !this.compassActive) this.renderGarminTape(hd);
-                this.updateHeadingLine();
-                this.updateRemainingDistanceToCenter();
-                const ar = this.computeArrowHeading(lat, lng, hd, sm);
-                if (!this.userLocationMarker) {
-                    this.arrowRot = ar;
-                    const bh = `<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;"><div style="width:40px;height:40px;background:#0092da;border:3px solid #fff;border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-location-arrow nav-arrow-rot" style="color:#fff;font-size:18px;transform:rotate(${ar - 45}deg);"></i></div></div>`;
-                    this.userLocationMarker = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: bh, iconSize: [44, 44], iconAnchor: [22, 22] }), zIndexOffset: 1000 }).addTo(this.map);
-                } else {
-                    this.userLocationMarker.setLatLng([lat, lng]);
-                    this.setArrowHeading(ar);
-                }
-                if (!this.userAccuracyCircle) this.userAccuracyCircle = L.circle([lat, lng], { radius: acc, color: '#ffd100', fillColor: '#ffd100', fillOpacity: 0.15 }).addTo(this.map);
-                else this.userAccuracyCircle.setLatLng([lat, lng]).setRadius(acc);
-                this.checkProximityToCenter(lat, lng);
-                if (this.activeVoyage && this.activeVoyage.status === 'planned') {
-                    this.activeVoyage.status = 'underway';
-                    try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) {}
-                }
-                if (this.trackActive) {
-                    this.trackPoints.push([lat, lng]);
-                    if (this.trackPoints.length % 10 === 0) try { localStorage.setItem('redsea_track', JSON.stringify(this.trackPoints)); } catch (e) {}
-                    if (!this.trackLine) this.trackLine = L.polyline(this.trackPoints, { color: '#00bcd4', weight: 4 }).addTo(this.trackLayerGroup);
-                    else this.trackLine.setLatLngs(this.trackPoints);
-                }
-                if (this.autoFollow) this.map.setView([lat, lng], this.map.getZoom() < 14 ? 15 : this.map.getZoom(), { animate: true });
-                if (lb) lb.classList.remove('circle-active');
-            },
+            (pos) => this.handlePositionUpdate(pos),
             (err) => {
-                if (lb) lb.classList.remove('circle-active');
-                if (err.code !== 1) { this.showToast('⚠️ إشارة ضعيفة'); return; }
-                if (this.liveWatchId !== null) { navigator.geolocation.clearWatch(this.liveWatchId); this.liveWatchId = null; }
-                this.gpsActive = false;
-                if (this.trackActive) { this.trackActive = false; const tb = document.getElementById('trackBtn'); if (tb) tb.classList.remove('circle-active'); }
-                this.setGpsVisualState(false);
-                this.showToast(`⚠️ تعذر GPS (${err.code})`);
+                console.warn('GPS error', err);
+                if (err.code === 1) {
+                    this.showToast('⚠️ رفض إذن الموقع');
+                    this.gpsActive = false;
+                    this.setGpsVisualState(false);
+                }
             },
-            { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+            { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
         );
     },
 
     stopLiveNavigation() {
-        if (this.liveWatchId !== null) { navigator.geolocation.clearWatch(this.liveWatchId); this.liveWatchId = null; }
-        this.autoFollow = false;
-        this.currentUserLatLng = null; this.smoothSpeedMs = null; this.currentHeadingDeg = null;
-        this.lastFix = null; this.arrowRot = null;
-        const lb = document.getElementById('locateBtn'); if (lb) lb.classList.remove('circle-active');
-        if (this.userLocationMarker) { this.map.removeLayer(this.userLocationMarker); this.userLocationMarker = null; }
-        if (this.userAccuracyCircle) { this.map.removeLayer(this.userAccuracyCircle); this.userAccuracyCircle = null; }
+        if (this.liveWatchId != null) {
+            navigator.geolocation.clearWatch(this.liveWatchId);
+            this.liveWatchId = null;
+        }
+    },
+
+    handlePositionUpdate(pos) {
+        const { latitude: lat, longitude: lng, accuracy, speed, heading } = pos.coords;
+        const ll = [lat, lng];
+        this.currentUserLatLng = ll;
+
+        const sp = (speed != null && !isNaN(speed)) ? speed : null;
+        if (sp != null) this.smoothSpeedMs = this.smoothSpeedMs == null ? sp : this.smoothSpeedMs * 0.7 + sp * 0.3;
+
+        if (!this.userLocationMarker) {
+            const icon = L.divIcon({
+                className: '',
+                html: `<div style="position:relative;width:40px;height:40px;">
+                    <div style="position:absolute;inset:0;border-radius:50%;background:rgba(56,176,0,0.18);border:2px solid #38b000;"></div>
+                    <div class="nav-arrow-rot" style="position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;transform:rotate(0deg);">
+                        <svg viewBox="0 0 24 24" style="width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6));">
+                            <polygon points="12,2 18,20 12,15 6,20" fill="#38b000" stroke="#fff" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+                </div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+            this.userLocationMarker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: false }).addTo(this.map);
+        } else {
+            this.userLocationMarker.setLatLng(ll);
+        }
+
+        const rad = Math.max(accuracy || 10, 5);
+        if (!this.userAccuracyCircle) {
+            this.userAccuracyCircle = L.circle(ll, { radius: rad, color: '#38b000', fillColor: '#38b000', fillOpacity: 0.12, weight: 1 }).addTo(this.map);
+        } else {
+            this.userAccuracyCircle.setLatLng(ll).setRadius(rad);
+        }
+
+        const h = this.computeArrowHeading(lat, lng, heading, sp);
+        this.setArrowHeading(h);
+        this.currentHeadingDeg = h;
+        this.renderGarminTape(h);
+
+        if (this.trackActive) {
+            const last = this.trackPoints[this.trackPoints.length - 1];
+            if (!last || this.map.distance(last, ll) >= 5) {
+                this.trackPoints.push(ll);
+                if (!this.trackLine) this.trackLine = L.polyline(this.trackPoints, { color: '#00bcd4', weight: 4 }).addTo(this.trackLayerGroup);
+                else this.trackLine.setLatLngs(this.trackPoints);
+            }
+        }
+
+        if (this.sailRoute && this.sailIndex < this.sailRoute.length) {
+            const target = this.sailRoute[this.sailIndex];
+            if (this.map.distance(ll, target) < 30) {
+                this.sailIndex++;
+                this.updateSailMarkers();
+                if (this.sailIndex >= this.sailRoute.length) {
+                    if (!this.voyageArrivalWarned) {
+                        this.playProximityAlert();
+                        this.showToast('🎯 وصلت للهدف!');
+                        this.voyageArrivalWarned = true;
+                    }
+                } else {
+                    this.showToast(`🎯 النقطة التالية (${this.sailIndex + 1}/${this.sailRoute.length})`);
+                }
+                if (this.activeVoyage) {
+                    this.activeVoyage.sailIndex = this.sailIndex;
+                    try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) {}
+                }
+            }
+        } else if (this.voyageDestination && !this.voyageArrivalWarned) {
+            if (this.map.distance(ll, this.voyageDestination) < 30) {
+                this.playProximityAlert();
+                this.showToast('🎯 وصلت للوجهة!');
+                this.voyageArrivalWarned = true;
+            }
+        }
+
+        if (this.autoFollow) this.map.panTo(ll, { animate: true, duration: 0.5 });
+
+        const speedKmh = ((this.smoothSpeedMs || 0) * 3.6).toFixed(1);
+        const course = Math.round(h) + '°';
+        document.querySelectorAll('.nav-speed-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-gauge text-cyan-700"></i> ${speedKmh} كم/س`; });
+        document.querySelectorAll('.nav-course-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${course}`; });
+        document.querySelectorAll('.garmin-speed-ref').forEach(el => { el.textContent = speedKmh; });
+        document.querySelectorAll('.garmin-course-ref').forEach(el => { el.textContent = course; });
+
+        this.updateHud();
         this.updateHeadingLine();
         this.updateRemainingDistanceToCenter();
     },
 
-    addUploadedMap(name, layer) {
-        const id = 'map_' + Date.now() + Math.floor(Math.random() * 1000);
-        this.uploadedMaps[id] = { name, layer, visible: true };
-        this.renderUploadedMaps();
-    },
-
-    toggleUploadedMap(id) {
-        const m = this.uploadedMaps[id];
-        if (m) {
-            m.visible = !m.visible;
-            if (m.visible) { if (!this.map.hasLayer(m.layer)) m.layer.addTo(this.map); }
-            else if (this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
-            this.renderUploadedMaps();
-            this.ensureUploadedModeValid();
+    locateUser() {
+        if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+        if (!this.gpsActive) {
+            this.gpsActive = true;
+            this.setGpsVisualState(true);
+            this.startLiveNavigation();
         }
-    },
-
-    deleteUploadedMap(id) {
-        const m = this.uploadedMaps[id];
-        if (m) {
-            if (this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
-            delete this.uploadedMaps[id];
-            this.renderUploadedMaps();
-            this.showToast('🗑️ محذوف');
-            this.ensureUploadedModeValid();
+        this.autoFollow = true;
+        if (this.currentUserLatLng) {
+            this.map.setView(this.currentUserLatLng, Math.max(this.map.getZoom(), 14));
+            this.showToast('📍 موقعك');
+        } else {
+            this.map.setView(this.refPoint, 14);
+            this.showToast('📡 جاري تحديد الموقع...');
         }
-    },
-
-    zoomToUploadedMap(id) {
-        const m = this.uploadedMaps[id];
-        if (!m || !m.layer) return;
-        try {
-            if (m.layer.getBounds) {
-                const b = m.layer.getBounds();
-                if (b && b.isValid()) { this.map.fitBounds(b, { padding: [40, 40] }); this.closeMpUploadModal(); return; }
-            }
-        } catch (e) {}
-        this.showToast('ℹ️ كبّر يدوياً');
-    },
-
-    renderUploadedMaps() {
-        const c = document.getElementById('uploadedMapsList');
-        if (!c) return;
-        const ks = Object.keys(this.uploadedMaps);
-        if (ks.length === 0) { c.innerHTML = '<div class="text-[10px] text-sky-200 text-center py-2">لا توجد خرائط مرفوعة.</div>'; return; }
-        let h = '<div class="font-bold text-amber-300 text-xs mb-1">مرفوعة:</div>';
-        ks.forEach(id => {
-            const m = this.uploadedMaps[id];
-            const vi = m.visible ? 'fa-eye' : 'fa-eye-slash text-gray-400';
-            const bg = m.visible ? 'bg-[#1e4587]' : 'bg-[#122b54] opacity-75';
-            h += `<div class="${bg} p-2 rounded-xl flex justify-between items-center border border-white/25"><div class="font-bold text-white text-xs truncate max-w-[120px]">🗺️ ${this.esc(m.name)}</div><div class="flex gap-1.5"><button onclick="app.zoomToUploadedMap('${id}')" class="bg-cyan-600 text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-magnifying-glass"></i></button><button onclick="app.toggleUploadedMap('${id}')" class="bg-[#38b000] text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid ${vi}"></i></button><button onclick="app.deleteUploadedMap('${id}')" class="bg-[#d90429] text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-trash"></i></button></div></div>`;
-        });
-        c.innerHTML = h;
     },
 
     addEditableMarkerFromCenter() {
         const c = this.map.getCenter();
-        const id = this.addEditableMarker([c.lat, c.lng], 'مطرح جديد', '🐟', true);
-        this.showToast('📍 تم الحفظ');
-        setTimeout(() => { const m = this.customMarkers[id]; if (m && m.marker) m.marker.openPopup(); }, 100);
+        const label = prompt('اسم العلامة:', `علامة ${Object.keys(this.customMarkers).length + 1}`);
+        if (!label || !label.trim()) return;
+        this.addEditableMarker([c.lat, c.lng], label.trim(), '📍', true);
+        this.showToast(`📌 ${label.trim()}`);
     },
 
-    buildMarkerIcon(label, icon, colorOverride) {
-        const safe = this.esc(label);
-        const isDepth = icon === 'depth' || /^-?\d+([.,]\d+)?$/.test(String(label).trim());
-        const hasArabic = /[\u0600-\u06FF]/.test(String(label));
-        const ts = '-1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff';
-        if (hasArabic && (!icon || icon === '📌' || icon === '🐟' || icon === 'txt')) icon = 'txt';
-        if (!icon) icon = 'txt';
-        let html;
-        if (isDepth) {
-            html = `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:${colorOverride || '#0f172a'};font-weight:800;font-size:12px;text-shadow:${ts};white-space:nowrap;">${safe}</div>`;
-        } else if (icon === 'txt') {
-            html = `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:${colorOverride || '#1a365d'};font-weight:900;font-size:12px;text-shadow:${ts};white-space:nowrap;">${safe}</div>`;
-        } else if (icon === '*') {
-            html = `<div style="position:absolute;left:-10px;top:-16px;width:20px;text-align:center;color:${colorOverride || '#dc2626'};font-weight:900;font-size:30px;line-height:1;text-shadow:${ts};">*</div>` + (safe ? `<div class="mk-label" style="top:10px">${safe}</div>` : '');
-        } else {
-            const cl = { '🐟':'#059669','⚓':'#1e3a8a','💡':'#fbbf24','🌊':'#0ea5e9','📌':'#e11d48','🚩':'#dc2626','☠️':'#7c2d12','⚠️':'#ea580c','⛔':'#991b1b','🚫':'#7f1d1d','🛢️':'#ea580c','🏭':'#7c3aed','⛵':'#8b5cf6','🏝️':'#166534','🏖️':'#fbbf24','🪨':'#78716c','🗼':'#db2777','🪸':'#f97316','➡️':'#a855f7','⛴️':'#4f46e5','↔️':'#8b5cf6','▲':'#000','▪':'#dc2626','📢':'#0891b2','▬':'#78350f','〰️':'#57534e','📏':'#0d9488','🧱':'#57534e' };
-            const bg = colorOverride || cl[icon] || '#475569';
-            html = `<div style="position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:${bg};border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;font-size:12px;">${this.esc(icon)}</div>` + (safe ? `<div class="mk-label" style="top:17px">${safe}</div>` : '');
-        }
-        return L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
-    },
-
-    addEditableMarker(latlng, label, icon = '🐟', save = true, color = null) {
-        label = String(label == null ? '' : label);
-        icon = icon || '🐟';
+    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null) {
         const id = ++this.markerIdCounter;
-        const marker = L.marker(latlng, { icon: this.buildMarkerIcon(label, icon, color), draggable: true }).addTo(this.markerLayerGroup);
-        marker.on('dragend', () => this.saveToLocalStorage());
-        this.customMarkers[id] = { marker, label, icon, color };
-        marker.bindPopup(this.createMarkerPopupContent(id, label, icon, color));
+        const markerColor = color || '#1e4587';
+        const iconHtml = this.iconGlyph(icon);
+        const iconObj = L.divIcon({
+            className: '',
+            html: `<div style="position:relative;width:30px;height:38px;">
+                <div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${markerColor};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;">
+                    <span style="transform:rotate(45deg);font-size:13px;color:#fff;line-height:1;">${iconHtml}</span>
+                </div>
+            </div>`,
+            iconSize: [30, 38],
+            iconAnchor: [15, 38],
+            popupAnchor: [0, -36]
+        });
+        const marker = L.marker(latlng, { icon: iconObj, draggable: true }).addTo(this.markerLayerGroup);
+        this.customMarkers[id] = { marker, label, icon, color: markerColor };
+
+        marker.bindPopup(`<b>${this.esc(label)}</b><br>
+            <span style="font-size:10px;color:#666;">${latlng[0].toFixed(5)}, ${latlng[1].toFixed(5)}</span><br>
+            <button onclick="app.deleteMarker(${id})" style="margin-top:6px;background:#dc2626;color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">حذف</button>`);
+
+        marker.on('dragend', () => {
+            const ll = marker.getLatLng();
+            this.customMarkers[id].marker = marker;
+            if (save) this.saveToLocalStorage();
+            marker.setPopupContent(`<b>${this.esc(label)}</b><br><span style="font-size:10px;color:#666;">${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</span><br>
+                <button onclick="app.deleteMarker(${id})" style="margin-top:6px;background:#dc2626;color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">حذف</button>`);
+        });
+
         if (save) this.saveToLocalStorage();
-        return id;
-    },
-
-    createMarkerPopupContent(id, label, icon, color) {
-        const sel = v => (icon === v ? 'selected' : '');
-        return `<div class="p-1 min-w-[160px] text-right text-xs" dir="rtl">
-            <label class="text-gray-700 mb-1 block font-bold">الاسم:</label>
-            <input type="text" id="marker-input-${id}" value="${this.esc(label)}" class="w-full p-1.5 mb-2 border border-gray-400 rounded text-black" />
-            <label class="text-gray-700 mb-1 block font-bold">التصنيف:</label>
-            <select id="marker-icon-${id}" class="w-full p-1.5 mb-2 border border-gray-400 rounded text-black bg-white">
-                <option value="🐟" ${sel('🐟')}>صيد 🐟</option>
-                <option value="⚓" ${sel('⚓')}>مرساة ⚓</option>
-                <option value="*" ${sel('*')}>خطر *</option>
-                <option value="💡" ${sel('💡')}>منارة 💡</option>
-                <option value="🌊" ${sel('🌊')}>عوامة 🌊</option>
-                <option value="📌" ${sel('📌')}>دبوس 📌</option>
-                <option value="🚩" ${sel('🚩')}>علم 🚩</option>
-                <option value="txt" ${sel('txt')}>نص فقط</option>
-            </select>
-            <label class="text-gray-700 mb-1 block font-bold">اللون:</label>
-            <input type="color" id="marker-color-${id}" value="${color || '#059669'}" class="w-full h-8 mb-3 rounded cursor-pointer border border-gray-400" />
-            <div class="flex justify-between gap-2">
-                <button onclick="app.saveMarkerEdit(${id})" class="bg-[#38b000] text-white px-2.5 py-1.5 rounded-lg font-bold flex-1">تحديث</button>
-                <button onclick="app.deleteMarker(${id})" class="bg-[#d90429] text-white px-2.5 py-1.5 rounded-lg font-bold flex-1">حذف</button>
-            </div>
-        </div>`;
-    },
-
-    saveMarkerEdit(id) {
-        const i = document.getElementById(`marker-input-${id}`);
-        const s = document.getElementById(`marker-icon-${id}`);
-        const c = document.getElementById(`marker-color-${id}`);
-        if (i && s && c && this.customMarkers[id]) {
-            const nl = i.value.trim(), ni = s.value, nc = c.value;
-            if (!nl && ni === 'txt') { this.showToast('⚠️ أدخل نصاً'); return; }
-            const ll = this.customMarkers[id].marker.getLatLng();
-            this.markerLayerGroup.removeLayer(this.customMarkers[id].marker);
-            delete this.customMarkers[id];
-            this.addEditableMarker([ll.lat, ll.lng], nl, ni, true, nc);
-            this.map.closePopup();
-            this.showToast('✅ محدث');
-        }
+        return this.customMarkers[id];
     },
 
     deleteMarker(id) {
         const m = this.customMarkers[id];
-        if (m) { this.markerLayerGroup.removeLayer(m.marker); delete this.customMarkers[id]; this.map.closePopup(); this.saveToLocalStorage(); this.showToast('🗑️ محذوف'); }
+        if (!m) return;
+        if (m.marker && this.markerLayerGroup.hasLayer(m.marker)) this.markerLayerGroup.removeLayer(m.marker);
+        delete this.customMarkers[id];
+        this.saveToLocalStorage();
+        this.showToast('🗑️ تم الحذف');
     },
 
-    clearMpMapData() {
-        if (confirm('حذف كل البيانات؟')) {
-            Object.keys(this.customMarkers).forEach(id => { const m = this.customMarkers[id]; if (m && m.marker) this.markerLayerGroup.removeLayer(m.marker); });
-            this.customMarkers = {};
-            this.savedRoutes = {};
-            Object.keys(this.uploadedMaps).forEach(id => { if (this.map.hasLayer(this.uploadedMaps[id].layer)) this.map.removeLayer(this.uploadedMaps[id].layer); });
-            this.uploadedMaps = {};
-            this.renderUploadedMaps();
-            this.measureLayerGroup.clearLayers();
-            this.savedRouteLayers = {};
-            this.measurePoints = []; this.measureLine = null; this.homeLine = null;
-            this.trackLayerGroup.clearLayers();
-            this.trackPoints = []; this.trackLine = null;
-            if (this.trackActive) { this.trackActive = false; document.getElementById('trackBtn').classList.remove('circle-active'); }
-            try {
-                localStorage.removeItem('redsea_markers');
-                localStorage.removeItem('redsea_routes');
-                localStorage.removeItem('redsea_track');
-                localStorage.setItem('redsea_seeded', '1');
-            } catch (e) {}
-            this.showToast('🗑️ حذف كامل');
-            this.ensureUploadedModeValid();
-            this.closeMpUploadModal();
+    /* ================= إدارة الخرائط المرفوعة ================= */
+    renderUploadedMaps() {
+        const c = document.getElementById('uploadedMapsList');
+        if (!c) return;
+        const keys = Object.keys(this.uploadedMaps);
+        if (keys.length === 0) {
+            c.innerHTML = '<div class="text-[10px] text-sky-200 text-center py-2">لا توجد خرائط مرفوعة.</div>';
+            return;
         }
+        c.innerHTML = keys.map(name => {
+            const m = this.uploadedMaps[name];
+            return `<div class="flex items-center justify-between bg-[#1e4587] rounded-lg p-2 border border-white/20 gap-2">
+                <label class="flex items-center gap-2 text-[11px] font-bold cursor-pointer flex-1 min-w-0">
+                    <input type="checkbox" data-name="${this.esc(name)}" onchange="app.toggleUploadedMap(this.dataset.name, this.checked)" ${m.visible ? 'checked' : ''} class="accent-green-500 w-4 h-4 flex-shrink-0"/>
+                    <span class="truncate" title="${this.esc(name)}">${this.esc(name)}</span>
+                </label>
+                <button data-name="${this.esc(name)}" onclick="app.removeUploadedMap(this.dataset.name)" class="text-red-400 hover:text-red-300 text-xs p-1 flex-shrink-0"><i class="fa-solid fa-trash"></i></button>
+            </div>`;
+        }).join('');
     },
 
-    exportToMP() {
-        const mi = Object.keys(this.customMarkers);
-        const rk = Object.keys(this.savedRoutes);
-        if (mi.length === 0 && rk.length === 0) { this.showToast('⚠️ لا توجد بيانات'); return; }
-        let m = '; RedSea Export\n\n';
-        mi.forEach(id => {
-            const mk = this.customMarkers[id];
-            const ll = mk.marker.getLatLng();
-            const l = String(mk.label).replace(/[\r\n]+/g, ' ');
-            m += `[POI]\n; ICON=${mk.icon}\nType=0x0100\nLabel=${l}\nData0=(${ll.lat.toFixed(6)},${ll.lng.toFixed(6)})\n[END]\n\n`;
-        });
-        rk.forEach(name => {
-            const r = this.normalizeRoute(this.savedRoutes[name]);
-            const pts = r.points;
-            if (pts.length < 2) return;
-            const c = pts.map(p => `(${p[0].toFixed(6)},${p[1].toFixed(6)})`).join(',');
-            m += `[POLYLINE]\nType=0x20\nLabel=${String(name).replace(/[\r\n]+/g, ' ')}\nData0=${c}\n[END]\n\n`;
-        });
-        const b = new Blob([m], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(b);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'MySeaMarks.mp';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        this.showToast('💾 تم التصدير');
-        this.closeMpUploadModal();
+    toggleUploadedMap(name, visible) {
+        const m = this.uploadedMaps[name];
+        if (!m) return;
+        m.visible = !!visible;
+        if (m.visible && m.layer && !this.map.hasLayer(m.layer)) m.layer.addTo(this.map);
+        if (!m.visible && m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+        this.ensureUploadedModeValid();
+    },
+
+    removeUploadedMap(name) {
+        const m = this.uploadedMaps[name];
+        if (!m) return;
+        if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+        delete this.uploadedMaps[name];
+        this.renderUploadedMaps();
+        this.ensureUploadedModeValid();
+        this.showToast('🗑️ حُذفت الخريطة');
     },
 
     async handleMpFileUpload(event) {
-        const input = event.target;
-        const f = input.files[0];
-        if (!f) return;
-        const ext = f.name.split('.').pop().toLowerCase();
-        if (ext === 'json' || ext === 'geojson') this.readJsonFile(f);
-        else if (ext === 'sqlitedb' || ext === 'mbtiles') this.readSqliteFile(f);
-        else if (ext === 'mp' || ext === 'txt') this.readMpFile(f);
-        else if (ext === 'osm' || ext === 'xml') this.readOsmFile(f);
-        else if (ext === 'obf') this.showToast('⚠️ OBF ثنائي — حوّله أولاً');
-        else this.showToast('⚠️ صيغة غير مدعومة: ' + ext);
-        input.value = '';
-    },
-
-    readJsonFile(file) {
-        const r = new FileReader();
-        r.onload = (e) => {
-            try {
-                const gd = JSON.parse(e.target.result);
-                const lg = L.geoJSON(gd, {
-                    style: (f) => {
-                        const p = f.properties || {};
-                        const c = getGeoJSONColor(p);
-                        return { color: c, fillColor: c, weight: 1.8, opacity: 0.9, fillOpacity: getFillOpacity(p) };
-                    },
-                    pointToLayer: (f, ll) => {
-                        const p = f.properties || {};
-                        const label = p.name || p.label || p['seamark:name'] || '';
-                        const mp = String(p.mp_type || '').toLowerCase();
-                        const sm = String(p['seamark:type'] || '').toLowerCase();
-                        const icon = getSeamarkIcon(mp) || getSeamarkIcon(sm);
-                        const color = getGeoJSONColor(p);
-                        return L.marker(ll, { icon: this.buildMarkerIcon(label, icon, color) });
-                    },
-                    onEachFeature: (f, l) => {
-                        const p = f.properties || {};
-                        const label = p.name || p.label || p['seamark:name'] || '';
-                        const tags = [];
-                        if (p['seamark:type']) tags.push(`seamark: ${p['seamark:type']}`);
-                        if (p.mp_type) tags.push(`MP: ${p.mp_type}`);
-                        if (p.landuse) tags.push(`landuse: ${p.landuse}`);
-                        if (p.natural) tags.push(`natural: ${p.natural}`);
-                        if (p.building) tags.push(`building: ${p.building}`);
-                        if (label || tags.length) l.bindPopup(`<div dir="rtl" class="text-xs"><div class="font-bold">${this.esc(label) || '—'}</div>${tags.length ? `<div class="text-[10px] text-gray-500 mt-1">${tags.map(t => this.esc(t)).join(' • ')}</div>` : ''}</div>`);
-                    }
-                });
-                lg.addTo(this.map);
-                this.addUploadedMap(file.name, lg);
-                this.switchBaseMap('uploaded');
-                const stats = { total: 0, byType: {} };
-                (gd.features || []).forEach(f => {
-                    stats.total++;
-                    const p = f.properties || {};
-                    const k = p.mp_type || p['seamark:type'] || p.landuse || p.natural || p.building || 'غير محدد';
-                    stats.byType[k] = (stats.byType[k] || 0) + 1;
-                });
-                const sum = Object.entries(stats.byType).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}(${v})`).join(' • ');
-                this.showToast(`✨ ${stats.total} عنصر — ${sum}`);
-            } catch (err) { this.showToast('⚠️ JSON خاطئ'); }
-        };
-        r.readAsText(file);
-    },
-
-    async readSqliteFile(file) {
-        this.showToast('⏳ تهيئة...');
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const name = file.name;
+        const ext = name.toLowerCase().split('.').pop();
         try {
-            const SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${f}` });
-            const r = new FileReader();
-            r.onload = (e) => {
-                try {
-                    const u = new Uint8Array(e.target.result);
-                    const db = new SQL.Database(u);
-                    const TL = L.TileLayer.extend({
-                        createTile: function(coords, done) {
-                            const tile = document.createElement('img');
-                            let url = null;
-                            try {
-                                const y = (1 << coords.z) - 1 - coords.y;
-                                const s = db.prepare('SELECT tile_data FROM tiles WHERE zoom_level = :z AND tile_column = :x AND tile_row = :y');
-                                const row = s.getAsObject({':z': coords.z, ':x': coords.x, ':y': y});
-                                s.free();
-                                if (row && row.tile_data) {
-                                    const d = row.tile_data;
-                                    const jpg = d[0] === 0xFF && d[1] === 0xD8;
-                                    url = URL.createObjectURL(new Blob([d], { type: jpg ? 'image/jpeg' : 'image/png' }));
-                                }
-                            } catch (e) {}
-                            if (!url) { setTimeout(() => done(null, tile), 0); return tile; }
-                            tile.onload = () => { URL.revokeObjectURL(url); done(null, tile); };
-                            tile.onerror = () => { URL.revokeObjectURL(url); done(null, tile); };
-                            tile.src = url;
-                            return tile;
-                        }
-                    });
-                    const off = new TL('', { maxZoom: 18 });
-                    off.addTo(this.map);
-                    this.addUploadedMap(file.name, off);
-                    this.switchBaseMap('uploaded');
-                    this.showToast('🗺️ تحميل SQLite');
-                } catch (err) { this.showToast('⚠️ SQLite خاطئ'); }
-            };
-            r.readAsArrayBuffer(file);
-        } catch (err) { this.showToast('⚠️ فشل محرك SQL'); }
-    },
-
-    readMpFile(file) {
-        const r = new FileReader();
-        r.onload = (e) => {
-            let text;
-            try { text = new TextDecoder('utf-8', { fatal: true }).decode(e.target.result); }
-            catch (err) { try { text = new TextDecoder('windows-1256').decode(e.target.result); } catch (e2) { text = new TextDecoder('utf-8').decode(e.target.result); } }
-            this.parsePolishFormat(text, file.name);
-        };
-        r.readAsArrayBuffer(file);
-    },
-
-    parsePolishFormat(content, fileName) {
-        const lines = content.split(/\r?\n/);
-        let cur = null, data = {};
-        let points = 0, shapes = 0;
-        const lg = L.featureGroup();
-        const pc = (raw) => {
-            const re = /\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g;
-            const ps = []; let m;
-            while ((m = re.exec(raw)) !== null) {
-                const la = parseFloat(m[1]), lo = parseFloat(m[2]);
-                if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) ps.push([la, lo]);
+            if (ext === 'geojson' || ext === 'json') {
+                const text = await file.text();
+                const gj = JSON.parse(text);
+                const layer = L.geoJSON(gj, {
+                    style: (feat) => {
+                        const c = getGeoJSONColor(feat.properties);
+                        return { color: c, fillColor: c, fillOpacity: getFillOpacity(feat.properties), weight: 2 };
+                    },
+                    pointToLayer: (feat, latlng) => L.circleMarker(latlng, { radius: 5, color: getGeoJSONColor(feat.properties), fillColor: getGeoJSONColor(feat.properties), fillOpacity: 0.85, weight: 2 })
+                });
+                this.uploadedMaps[name] = { layer, visible: true };
+                layer.addTo(this.map);
+                this.showToast(`✅ ${name}`);
+            } else if (ext === 'osm' || ext === 'xml') {
+                await this.handleOSMFile(file, name);
+            } else if (ext === 'mp' || ext === 'txt') {
+                await this.handleMPFile(file, name);
+            } else if (ext === 'sqlitedb' || ext === 'mbtiles') {
+                this.showToast('⚠️ صيغة MBTiles غير مدعومة بعد');
+                return;
+            } else {
+                this.showToast('⚠️ صيغة غير معروفة');
+                return;
             }
-            return ps;
-        };
-        const df = (sec, at) => {
-            if (!sec) return;
-            const dk = Object.keys(at).filter(k => /^Data\d+$/i.test(k));
-            if (!dk.length) return;
-            const label = (at['Label'] || '').trim();
-            const tp = (at['Type'] || '').toLowerCase();
-            const ip = sec === 'POI' || sec === 'RGN10' || sec === 'RGN20';
-            const il = sec === 'POLYLINE' || sec === 'RGN40';
-            const ipg = sec === 'POLYGON' || sec === 'RGN80';
-            if (ip) {
-                if (!label) return;
-                const ps = pc(at[dk[0]]);
-                if (!ps.length) return;
-                const icon = getSeamarkIcon(tp) || (label.includes('صخر') || label.includes('*') ? '*' : null);
-                const color = getSeamarkColor(tp);
-                const m = L.marker(ps[0], { icon: this.buildMarkerIcon(label, icon, color) });
-                m.bindPopup(`<div dir="rtl" class="text-xs"><b>${this.esc(label)}</b>${tp ? `<br><span class="text-[10px] text-gray-500">${getSeamarkLabel(tp)}</span>` : ''}</div>`);
-                m.addTo(lg);
-                points++;
-            } else if (il || ipg) {
-                const ps = pc(at[dk[0]]);
-                if (ps.length < 2) return;
-                const color = getSeamarkColor(tp) || '#fbbf24';
-                if (il) L.polyline(ps, { color, weight: 2, opacity: 0.9 }).addTo(lg);
-                else L.polygon(ps, { color, weight: 1.5, fillColor: color, fillOpacity: 0.5 }).addTo(lg);
-                shapes++;
-            }
-        };
-        for (let rl of lines) {
-            const line = rl.trim();
-            if (!line) continue;
-            if (line.startsWith(';')) continue;
-            const m = line.match(/^\[(.*)\]$/);
-            if (m) {
-                const t = m[1].toUpperCase();
-                if (t.startsWith('END')) { df(cur, data); cur = null; data = {}; }
-                else { cur = t; data = {}; }
-            } else if (cur) {
-                const i = line.indexOf('=');
-                if (i > 0) data[line.substring(0, i).trim()] = line.substring(i + 1).trim();
-            }
-        }
-        if (points + shapes > 0) {
-            lg.addTo(this.map);
-            this.addUploadedMap(fileName, lg);
-            this.switchBaseMap('uploaded');
-            this.showToast(`✨ ${points} نقطة و${shapes} عنصر`);
-        } else this.showToast('⚠️ لا عناصر صالحة');
-    },
-
-    readOsmFile(file) {
-        const r = new FileReader();
-        r.onload = (e) => {
-            try {
-                const parser = new DOMParser();
-                const xml = parser.parseFromString(e.target.result, 'text/xml');
-                if (xml.querySelector('parsererror')) { this.showToast('⚠️ XML خاطئ'); return; }
-                const nodes = {}, ways = [];
-                const lg = L.featureGroup();
-                const codeCount = {};
-                let points = 0, lines = 0, polygons = 0;
-
-                xml.querySelectorAll('node').forEach(n => {
-                    const id = n.getAttribute('id');
-                    const tags = {};
-                    n.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
-                    nodes[id] = { lat: parseFloat(n.getAttribute('lat')), lon: parseFloat(n.getAttribute('lon')), tags };
-                });
-
-                xml.querySelectorAll('way').forEach(w => {
-                    const refs = Array.from(w.querySelectorAll('nd')).map(nd => nd.getAttribute('ref'));
-                    const tags = {};
-                    w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
-                    const pts = refs.map(rr => nodes[rr]).filter(Boolean).map(nn => [nn.lat, nn.lon]);
-                    if (pts.length) ways.push({ pts, tags });
-                });
-
-                Object.values(nodes).forEach(node => {
-                    const tags = node.tags || {};
-                    const mp = String(tags.mp_type || '').toLowerCase();
-                    const sm = String(tags['seamark:type'] || '').toLowerCase();
-                    const label = tags.name || '';
-                    const has = mp || sm || label || tags.man_made || tags.natural || tags.building || tags.landuse || tags.waterway;
-                    if (!has) return;
-                    let icon = getSeamarkIcon(mp) || getSeamarkIcon(sm);
-                    if (!icon && tags.man_made === 'lighthouse') icon = '💡';
-                    const color = getGeoJSONColor(tags);
-                    if (mp) codeCount[mp] = (codeCount[mp] || 0) + 1;
-                    const mk = L.marker([node.lat, node.lon], { icon: this.buildMarkerIcon(label, icon, color) });
-                    const sLabel = getSeamarkLabel(mp) || getSeamarkLabel(sm);
-                    mk.bindPopup(`<div dir="rtl" class="text-xs"><b>${this.esc(label) || '—'}</b>${sLabel && sLabel !== (mp || sm) ? `<br><span class="text-[10px] text-gray-500">${this.esc(sLabel)}</span>` : ''}</div>`);
-                    mk.addTo(lg);
-                    points++;
-                });
-
-                ways.forEach(({ pts, tags }) => {
-                    const label = tags.name || '';
-                    const mp = String(tags.mp_type || tags['seamark:type'] || '').toLowerCase();
-                    const closed = pts.length > 2 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1];
-                    const isArea = closed && (tags.natural || tags.landuse || tags.building || tags.leisure || tags.boundary || mp === 'anchorage' || mp === 'restricted_area' || mp === 'harbour' || mp === 'marina');
-                    const color = getGeoJSONColor(tags);
-                    let layer;
-                    if (isArea) {
-                        layer = L.polygon(pts, { color, weight: 1.5, fillColor: color, fillOpacity: getFillOpacity(tags) });
-                        polygons++;
-                    } else {
-                        layer = L.polyline(pts, { color, weight: 2, opacity: 0.9 });
-                        lines++;
-                    }
-                    if (label || mp) {
-                        const sLabel = getSeamarkLabel(mp);
-                        layer.bindPopup(`<div dir="rtl" class="text-xs"><b>${this.esc(label) || '—'}</b>${sLabel && sLabel !== mp ? `<br><span class="text-[10px] text-gray-500">${this.esc(sLabel)}</span>` : ''}</div>`);
-                    }
-                    layer.addTo(lg);
-                });
-
-                if (points + lines + polygons === 0) { this.showToast('⚠️ لا عناصر قابلة للعرض'); return; }
-                lg.addTo(this.map);
-                this.addUploadedMap(file.name, lg);
+            this.renderUploadedMaps();
+            if (Object.keys(this.uploadedMaps).length === 1) {
+                this.currentBaseMap = 'ocean';
                 this.switchBaseMap('uploaded');
-                this.showToast(`✨ ${points} نقطة • ${lines} خط • ${polygons} منطقة`);
-            } catch (err) {
-                this.showToast('⚠️ تعذر قراءة ملف OSM');
             }
-        };
-        r.readAsText(file);
+        } catch (e) {
+            console.error(e);
+            this.showToast('❌ فشل تحميل الملف');
+        }
+        event.target.value = '';
+    },
+
+    async handleOSMFile(file, name) {
+        const text = await file.text();
+        const doc = new DOMParser().parseFromString(text, 'application/xml');
+        const nodes = {};
+        doc.querySelectorAll('node').forEach(n => {
+            nodes[n.getAttribute('id')] = [parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))];
+        });
+        const group = L.featureGroup();
+        doc.querySelectorAll('way').forEach(w => {
+            const pts = [];
+            w.querySelectorAll('nd').forEach(nd => {
+                const ref = nd.getAttribute('ref');
+                if (nodes[ref]) pts.push(nodes[ref]);
+            });
+            if (pts.length > 1) {
+                const tags = {};
+                w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+                L.polyline(pts, { color: getGeoJSONColor(tags), weight: 2 }).addTo(group);
+            }
+        });
+        doc.querySelectorAll('node').forEach(n => {
+            const tags = {};
+            n.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+            if (Object.keys(tags).length > 0) {
+                const c = getGeoJSONColor(tags);
+                L.circleMarker([parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))], { radius: 4, color: c, fillColor: c, fillOpacity: 0.85 }).addTo(group);
+            }
+        });
+        if (group.getLayers().length === 0) { this.showToast('⚠️ ملف OSM فارغ'); return; }
+        this.uploadedMaps[name] = { layer: group, visible: true };
+        group.addTo(this.map);
+        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
+    },
+
+    async handleMPFile(file, name) {
+        const text = await file.text();
+        const group = L.featureGroup();
+        const points = {};
+        text.split(/\r?\n/).forEach(line => {
+            const m = line.match(/^\[([^\]]+)\]\s*$/);
+            if (!m) return;
+            const parts = m[1].split(',');
+            const code = (parts[0] || '').trim();
+            if (!code || !/^[GNLWBTC]/.test(code)) return;
+            const lvl = (parts[2] || '').trim();
+            if (lvl.length >= 15) {
+                const lat = parseFloat(lvl.slice(0, 7));
+                const lng = parseFloat(lvl.slice(7, 15));
+                if (!isNaN(lat) && !isNaN(lng)) points[code] = [lat, lng];
+            }
+        });
+        Object.keys(points).forEach(k => {
+            const c = getSeamarkColor(k) || '#fbbf24';
+            L.circleMarker(points[k], { radius: 5, color: c, fillColor: c, fillOpacity: 0.9, weight: 2 }).addTo(group);
+        });
+        if (group.getLayers().length === 0) { this.showToast('⚠️ لم يتم العثور على عناصر'); return; }
+        this.uploadedMaps[name] = { layer: group, visible: true };
+        group.addTo(this.map);
+        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
+    },
+
+    exportToMP() {
+        const lines = ['! RedSea v2.0 export', `! ${new Date().toISOString()}`, ''];
+        Object.keys(this.customMarkers).forEach((id, i) => {
+            const m = this.customMarkers[id];
+            const ll = m.marker.getLatLng();
+            const code = `G${i + 1}`;
+            const label = m.label.replace(/[\r\n,]/g, ' ').slice(0, 30);
+            lines.push(`[${code},0,${label}]`);
+            lines.push(`[${code},1,${ll.lat.toFixed(7)},${ll.lng.toFixed(7)}]`);
+            lines.push('');
+        });
+        Object.keys(this.savedRoutes).forEach((name, ri) => {
+            const r = this.normalizeRoute(this.savedRoutes[name]);
+            const code = `L${ri + 1}`;
+            lines.push(`[${code},0,${name.replace(/[\r\n,]/g, ' ').slice(0, 30)}]`);
+            r.points.forEach(p => lines.push(`[${code},1,${p[0].toFixed(7)},${p[1].toFixed(7)}]`));
+            lines.push('');
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `redsea_${Date.now()}.mp`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        this.showToast('📥 تم التصدير');
+    },
+
+    clearMpMapData() {
+        if (!confirm('حذف جميع البيانات (العلامات، المسارات، الخرائط المرفوعة)؟')) return;
+        Object.keys(this.customMarkers).forEach(id => this.deleteMarker(id));
+        Object.keys(this.savedRoutes).forEach(n => {
+            if (this.savedRouteLayers[n]) {
+                this.measureLayerGroup.removeLayer(this.savedRouteLayers[n]);
+                delete this.savedRouteLayers[n];
+            }
+        });
+        this.savedRoutes = {};
+        Object.keys(this.uploadedMaps).forEach(n => {
+            const m = this.uploadedMaps[n];
+            if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+        });
+        this.uploadedMaps = {};
+        try {
+            localStorage.removeItem('redsea_markers');
+            localStorage.removeItem('redsea_routes');
+            localStorage.removeItem('redsea_seeded');
+        } catch (e) {}
+        this.closeMpUploadModal();
+        this.ensureUploadedModeValid();
+        this.showToast('🗑️ تم حذف كل البيانات');
+    },
+
+    /* ================= حماية الزرع ================= */
+    ensureSeededFlag() {
+        try {
+            if (Object.keys(this.customMarkers).length > 0 && !localStorage.getItem('redsea_seeded')) {
+                localStorage.setItem('redsea_seeded', '1');
+            }
+        } catch (e) {}
     }
 };
 
-window.addEventListener('DOMContentLoaded', () => app.init());
+/* ✅ تهيئة التطبيق */
+document.addEventListener('DOMContentLoaded', () => {
+    app.init();
+    setTimeout(() => app.ensureSeededFlag(), 300);
+});
 </script>
 </body>
 </html>
