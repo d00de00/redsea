@@ -145,6 +145,7 @@
         body.theme-night .leaflet-popup-tip { background: #240b0b !important; }
 
         @media (max-height: 600px) { .circle-tool-btn { width: 40px; height: 40px; } .top-sq-btn { width: 40px; height: 40px; } .info-pill { font-size: 12px; padding: 5px 10px; min-width: 120px; } }
+        .depth-label-only { background: transparent !important; border: 0 !important; color: #0f172a; font-family: 'Roboto Condensed', 'Cairo', sans-serif; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 4px #fff; pointer-events: none; }
     </style>
 </head>
 <body class="relative w-screen h-screen overflow-hidden">
@@ -190,11 +191,10 @@
         <div class="w-px h-5 bg-gray-400/40 mx-1.5"></div>
         <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">المسار</span><span class="nav-course-ref font-black text-xs flex items-center gap-1"><i class="fa-solid fa-compass text-sky-600"></i> --°</span></div>
     </div>
-    <div class="info-pill cursor-pointer flex flex-col gap-1" style="color:#1e3a6e;" onclick="app.updateWeather()" title="انقر لتحديث الطقس">
-        <div class="flex justify-around items-center w-full">
-            <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">الحرارة</span><span class="weather-temp-ref font-black text-[11px] flex items-center gap-1"><i class="fa-solid fa-temperature-half text-red-500"></i> --°C</span></div>
-            <div class="w-px h-4 bg-gray-400/40 mx-1"></div>
-            <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">الرياح</span><span class="weather-wind-ref font-black text-[11px] flex items-center gap-1"><i class="fa-solid fa-wind text-sky-600"></i> -- كم/س</span></div>
+    <div class="info-pill cursor-pointer flex flex-col gap-1" style="color:#1e3a6e;" onclick="app.toggleCompass()" title="تفعيل البوصلة">
+        <div class="flex justify-center items-center gap-2 w-full py-1">
+            <span class="text-[9px] text-gray-600 font-bold uppercase leading-none">درجة البوصلة</span>
+            <span class="compass-degree-ref font-black text-sm flex items-center gap-1"><i class="fa-solid fa-compass text-sky-600"></i> --°</span>
         </div>
         <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">المتبقي: </span><span class="rem-dist-ref font-black text-[11px] text-amber-700">0.00 كم</span></div>
         <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">الوصول: </span><span class="eta-text-ref font-black text-[11px] text-emerald-700">--</span></div>
@@ -428,7 +428,7 @@
 
 <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[92%] max-w-xs"></div>
 
-<script src="colors.js"></script>
+<script src="color.js"></script>
 
 <script>
 const app = {
@@ -439,7 +439,7 @@ const app = {
     currentTheme: 'sea',
     autoLandscapeGarmin: false,
     prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63: null,
-    THEMES: ['sea', 'garmin', 'night'],
+    THEMES: ['sea', 'night'],
     markerLayerGroup: null,
     measureLayerGroup: null,
     trackLayerGroup: null,
@@ -506,10 +506,6 @@ const app = {
         this.updateBaseMapButtons();
         this.updateHud();
         this.updateHeadingLine();
-        this.updateWeather();
-        this.syncLandscapeGarminTheme(false);
-        window.addEventListener('resize', () => this.syncLandscapeGarminTheme(true));
-        window.addEventListener('orientationchange', () => setTimeout(() => this.syncLandscapeGarminTheme(true), 120));
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e));
         this.requestWakeLock();
         const v = document.getElementById('voyageSpeed');
@@ -518,31 +514,6 @@ const app = {
             ov.addEventListener('click', (e) => { if (e.target === ov) this.closeAllModals(); });
         });
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.requestWakeLock(); });
-    },
-
-    isLandscapeMode() {
-        if (window.screen && window.screen.orientation && typeof window.screen.orientation.type === 'string') {
-            if (window.screen.orientation.type.startsWith('landscape')) return true;
-            if (window.screen.orientation.type.startsWith('portrait')) return false;
-        }
-        return window.innerWidth > window.innerHeight;
-    },
-
-    syncLandscapeGarminTheme(notify = false) {
-        const landscape = this.isLandscapeMode();
-        if (landscape) {
-            if (this.currentTheme !== 'garmin') {
-                this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 = this.currentTheme;
-                this.autoLandscapeGarmin = true;
-                this.currentTheme = 'garmin';
-                this.applyTheme(notify);
-            }
-        } else if (this.autoLandscapeGarmin) {
-            this.autoLandscapeGarmin = false;
-            this.currentTheme = this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 || 'sea';
-            this.prpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63 = null;
-            this.applyTheme(notify);
-        }
     },
 
     loadThemePreference() {
@@ -568,13 +539,13 @@ const app = {
         if (this.currentTheme === 'garmin') document.body.classList.add('theme-garmin');
         if (this.currentTheme === 'night') document.body.classList.add('theme-night');
 
-        const labels = { sea: 'بحري', garmin: 'جارمن', night: 'ليلي ملاحي' };
+        const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
         const toasts = {
             sea: '🌊 تم تفعيل الثيم البحري',
             garmin: '🧭 تم تفعيل ثيم الجارمن',
             night: '🔴 تم تفعيل الوضع الليلي الملاحي'
         };
-        const colors = { sea: '#1e3a6e', garmin: '#252930', night: '#1f0808' };
+        const colors = { sea: '#1e3a6e', night: '#1f0808' };
 
         const badge = document.getElementById('currentThemeBadge');
         if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
@@ -762,8 +733,6 @@ const app = {
         this.map.on('zoomend', () => this.scheduleHudUpdate());
         this.map.on('moveend', () => {
             this.scheduleHudUpdate();
-            clearTimeout(this.weatherTimeout);
-            this.weatherTimeout = setTimeout(() => this.updateWeather(), 800);
         });
         this.map.on('dragstart', () => { if (this.gpsActive) this.autoFollow = false; });
         this.map.on('click', (e) => this.handleMapClick(e));
@@ -1046,6 +1015,8 @@ const app = {
         document.querySelectorAll('.pill-lng-ref').forEach(el => { el.textContent = lngStr; });
         document.querySelectorAll('.pill-dist-ref').forEach(el => { el.textContent = distStr; });
         document.querySelectorAll('.pill-bearing-ref').forEach(el => { el.textContent = bearingStr; });
+        const compassHeading = Number.isFinite(this.currentHeadingDeg) ? `${Math.round((this.currentHeadingDeg + 360) % 360)}°` : '--°';
+        document.querySelectorAll('.compass-degree-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${compassHeading}`; });
 
         document.querySelectorAll('.garmin-dmm-lat').forEach(el => { el.textContent = this.toGarminDmm(c.lat, true); });
         document.querySelectorAll('.garmin-dmm-lng').forEach(el => { el.textContent = this.toGarminDmm(c.lng, false); });
@@ -1859,7 +1830,12 @@ const app = {
                 const layer = L.geoJSON(gj, {
                     style: (feat) => {
                         const c = getGeoJSONColor(feat.properties);
-                        return { color: c, fillColor: c, fillOpacity: getFillOpacity(feat.properties), weight: 2 };
+                        const type = feat.geometry && feat.geometry.type;
+                        const isPolygon = type === 'Polygon' || type === 'MultiPolygon';
+                        const props = feat.properties || {};
+                        const polygonCode = props.mp_type || props.MP_TYPE || props['seamark:type'] || props.seamark_type || props.type || props.Type;
+                        const fillColor = isPolygon ? (getMPPolygonColor(polygonCode) || '#bde3fa') : c;
+                        return { color: c, fillColor, fillOpacity: getFillOpacity(feat.properties), weight: 2, stroke: !isPolygon };
                     },
                     pointToLayer: (feat, latlng) => L.circleMarker(latlng, { radius: 5, color: getGeoJSONColor(feat.properties), fillColor: getGeoJSONColor(feat.properties), fillOpacity: 0.85, weight: 2 })
                 });
@@ -1923,51 +1899,219 @@ const app = {
         this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
     },
 
-    async handleMPFile(file, name) {
-        const text = await file.text();
-        const group = L.featureGroup();
-        const points = {};
-        text.split(/\r?\n/).forEach(line => {
-            const m = line.match(/^\[([^\]]+)\]\s*$/);
-            if (!m) return;
-            const parts = m[1].split(',');
-            const code = (parts[0] || '').trim();
-            if (!code || !/^[GNLWBTC]/.test(code)) return;
-            const lvl = (parts[2] || '').trim();
-            if (lvl.length >= 15) {
-                const lat = parseFloat(lvl.slice(0, 7));
-                const lng = parseFloat(lvl.slice(7, 15));
-                if (!isNaN(lat) && !isNaN(lng)) points[code] = [lat, lng];
+    createDepthLabelLayer(points, contours, rocks) {
+        const DepthLabelLayer = L.Layer.extend({
+            initialize(items, lines, rockPoints) {
+                this._items = items.map(item => ({ latlng: L.latLng(item.latlng), label: item.label }));
+                this._contours = lines.map(line => {
+                    const index = Math.floor((line.points.length - 1) / 2);
+                    return { first: L.latLng(line.points[index]), second: L.latLng(line.points[index + 1]), label: line.label };
+                });
+                this._rocks = rockPoints.map(point => L.latLng(point));
+            },
+            onAdd(map) {
+                this._map = map;
+                this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated depth-label-canvas');
+                this._canvas.style.position = 'absolute';
+                this._canvas.style.pointerEvents = 'none';
+                map.getPanes().overlayPane.appendChild(this._canvas);
+                map.on('moveend zoomend resize', this._redraw, this);
+                this._redraw();
+            },
+            onRemove(map) {
+                map.off('moveend zoomend resize', this._redraw, this);
+                L.DomUtil.remove(this._canvas);
+                this._canvas = null;
+            },
+            _redraw() {
+                if (!this._canvas || !this._map) return;
+                const map = this._map;
+                const size = map.getSize();
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                const canvas = this._canvas;
+                canvas.width = Math.round(size.x * ratio);
+                canvas.height = Math.round(size.y * ratio);
+                canvas.style.width = `${size.x}px`;
+                canvas.style.height = `${size.y}px`;
+                const topLeft = map.containerPointToLayerPoint([0, 0]);
+                L.DomUtil.setPosition(canvas, topLeft);
+                const context = canvas.getContext('2d');
+                context.setTransform(ratio, 0, 0, ratio, 0, 0);
+                context.clearRect(0, 0, size.x, size.y);
+                const bounds = map.getBounds().pad(0.05);
+
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                const scaleStart = map.containerPointToLatLng([0, size.y / 2]);
+                const scaleEnd = map.containerPointToLatLng([70, size.y / 2]);
+                const scaleMeters = map.distance(scaleStart, scaleEnd);
+                const scalePower = Math.pow(10, Math.floor(Math.log10(scaleMeters)));
+                const scaleFactor = scaleMeters / scalePower;
+                const displayedScale = (scaleFactor >= 5 ? 5 : (scaleFactor >= 2 ? 2 : 1)) * scalePower;
+                if (displayedScale <= 500) {
+                    context.font = '900 32px Arial, sans-serif';
+                    context.fillStyle = '#dc2626';
+                    for (const rock of this._rocks) {
+                        if (!bounds.contains(rock)) continue;
+                        const point = map.latLngToLayerPoint(rock);
+                        const x = point.x - topLeft.x;
+                        const y = point.y - topLeft.y;
+                        context.fillText('*', x, y);
+                    }
+                }
+
+                if (map.getZoom() < 13) return;
+                context.lineWidth = 1.5;
+                context.strokeStyle = 'rgba(255,255,255,0.95)';
+                context.fillStyle = '#0f172a';
+                context.font = '100 10px "Roboto Condensed", Cairo, sans-serif';
+                for (const item of this._items) {
+                    if (!bounds.contains(item.latlng)) continue;
+                    const point = map.latLngToLayerPoint(item.latlng);
+                    const x = point.x - topLeft.x;
+                    const y = point.y - topLeft.y;
+                    context.strokeText(item.label, x, y);
+                    context.fillText(item.label, x, y);
+                }
+
+                context.font = '400 8px "Roboto Condensed", Cairo, sans-serif';
+                context.fillStyle = '#49515b';
+                for (const contour of this._contours) {
+                    const first = map.latLngToLayerPoint(contour.first);
+                    const second = map.latLngToLayerPoint(contour.second);
+                    const centerLatLng = L.latLng((contour.first.lat + contour.second.lat) / 2, (contour.first.lng + contour.second.lng) / 2);
+                    if (!bounds.contains(centerLatLng)) continue;
+                    let angle = Math.atan2(second.y - first.y, second.x - first.x);
+                    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+                    const x = (first.x + second.x) / 2 - topLeft.x;
+                    const y = (first.y + second.y) / 2 - topLeft.y;
+                    context.save();
+                    context.translate(x, y);
+                    context.rotate(angle);
+                    context.strokeText(contour.label, 0, 0);
+                    context.fillText(contour.label, 0, 0);
+                    context.restore();
+                }
             }
         });
-        Object.keys(points).forEach(k => {
-            const c = getSeamarkColor(k) || '#fbbf24';
-            L.circleMarker(points[k], { radius: 5, color: c, fillColor: c, fillOpacity: 0.9, weight: 2 }).addTo(group);
+        return new DepthLabelLayer(points, contours, rocks);
+    },
+    async handleMPFile(file, name) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const headerProbe = new TextDecoder('windows-1252').decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
+        const codePage = (headerProbe.match(/^CodePage\s*=\s*(\d+)/im) || [])[1];
+        const encodings = { '65001': 'utf-8', '1256': 'windows-1256', '1252': 'windows-1252', '1251': 'windows-1251', '1250': 'windows-1250', '1254': 'windows-1254' };
+        const encoding = encodings[codePage] || 'utf-8';
+        let text;
+        try { text = new TextDecoder(encoding).decode(bytes); }
+        catch (e) { text = new TextDecoder('utf-8').decode(bytes); }
+        const group = L.featureGroup();
+        const records = [];
+        const depthLabelPoints = [];
+        const depthContourLabels = [];
+        const rockPoints = [];
+        let current = null;
+        const finishRecord = () => {
+            if (!current) return;
+            const dataKeys = Object.keys(current.fields)
+                .filter(key => /^Data\d+$/i.test(key))
+                .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+            const data = dataKeys.length ? current.fields[dataKeys[0]] : '';
+            const coordinates = [...data.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)]
+                .map(match => [Number(match[1]), Number(match[2])])
+                .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
+            if (coordinates.length) records.push({ ...current, coordinates });
+            current = null;
+        };
+
+        for (const rawLine of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+            const line = rawLine.trim();
+            const section = line.match(/^\[(POI|POLYLINE|POLYGON)\]$/i);
+            if (section) {
+                finishRecord();
+                current = { kind: section[1].toUpperCase(), fields: {} };
+                continue;
+            }
+            if (/^\[END\]$/i.test(line)) {
+                finishRecord();
+                continue;
+            }
+            if (!current) continue;
+            const separator = line.indexOf('=');
+            if (separator > 0) {
+                const key = line.slice(0, separator).trim();
+                if (/^(Type|Label|Data\d+)$/i.test(key)) current.fields[key] = line.slice(separator + 1).trim();
+            }
+        }
+        finishRecord();
+
+        // Keep support for RedSea's older point-only export format.
+        if (!records.length) {
+            text.split(/\r?\n/).forEach(line => {
+                const match = line.match(/^\[([^\]]+)\]\s*$/);
+                if (!match) return;
+                const parts = match[1].split(',').map(part => part.trim());
+                const code = parts[0] || '';
+                if (!code || !/^[GNLWBTC]/i.test(code) || parts[1] !== '1') return;
+                let lat = Number(parts[2]);
+                let lng = Number(parts[3]);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                    const packed = parts[2] || '';
+                    if (packed.length >= 15) { lat = Number(packed.slice(0, 7)); lng = Number(packed.slice(7, 15)); }
+                }
+                if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    records.push({ kind: 'POI', fields: { Label: code, Type: '' }, coordinates: [[lat, lng]] });
+                }
+            });
+        }
+
+        records.forEach(record => {
+            const { kind, fields, coordinates } = record;
+            const color = getSeamarkColor(fields.Type) || '#fbbf24';
+            if (kind === 'POI' || coordinates.length === 1) {
+                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
+                if (typeCode && ['0x6200', '0x10500'].includes(typeCode[0]) && fields.Label) {
+                    depthLabelPoints.push({ latlng: coordinates[0], label: fields.Label });
+                } else if (typeCode && typeCode[0] === '0x1040a') {
+                    rockPoints.push(coordinates[0]);
+                } else {
+                    L.circleMarker(coordinates[0], { radius: 5, color, fillColor: color, fillOpacity: 0.9, weight: 2 }).addTo(group);
+                }
+            } else if (kind === 'POLYGON' && coordinates.length >= 3) {
+                const polygonColor = getMPPolygonColor(fields.Type) || '#bde3fa';
+                L.polygon(coordinates, { color: polygonColor, fillColor: polygonColor, fillOpacity: 0.5, stroke: false }).addTo(group);
+            } else if (kind === 'POLYLINE' && coordinates.length >= 2) {
+                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
+                const isDepthContour = typeCode && typeCode[0] === '0x10301';
+                if (isDepthContour && fields.Label) depthContourLabels.push({ points: coordinates, label: fields.Label });
+                L.polyline(coordinates, { color: isDepthContour ? '#7a7f87' : color, weight: isDepthContour ? 1 : 2, opacity: isDepthContour ? 0.85 : 1 }).addTo(group);
+            }
         });
-        if (group.getLayers().length === 0) { this.showToast('⚠️ لم يتم العثور على عناصر'); return; }
+        if (depthLabelPoints.length || depthContourLabels.length || rockPoints.length) group.addLayer(this.createDepthLabelLayer(depthLabelPoints, depthContourLabels, rockPoints));
+        if (group.getLayers().length === 0) { this.showToast('⚠️ لم يتم العثور على بيانات MP قابلة للعرض'); return; }
         this.uploadedMaps[name] = { layer: group, visible: true };
         group.addTo(this.map);
         this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
     },
 
     exportToMP() {
-        const lines = ['! RedSea v2.0 export', `! ${new Date().toISOString()}`, ''];
-        Object.keys(this.customMarkers).forEach((id, i) => {
-            const m = this.customMarkers[id];
-            const ll = m.marker.getLatLng();
-            const code = `G${i + 1}`;
-            const label = m.label.replace(/[\r\n,]/g, ' ').slice(0, 30);
-            lines.push(`[${code},0,${label}]`);
-            lines.push(`[${code},1,${ll.lat.toFixed(7)},${ll.lng.toFixed(7)}]`);
-            lines.push('');
+        const lines = [
+            '[IMG ID]', 'ID=20261201', 'Name=RedSea', 'Preprocess=F', 'TreSize=511', 'RgnLimit=1024',
+            '[END-IMG ID]', ''
+        ];
+        const safeText = value => String(value || '').replace(/[\r\n\[\]]/g, ' ').trim().slice(0, 80);
+        const coords = points => points.map(point => `(${Number(point[0]).toFixed(7)},${Number(point[1]).toFixed(7)})`).join(',');
+
+        Object.values(this.customMarkers).forEach(marker => {
+            const ll = marker.marker.getLatLng();
+            lines.push('[POI]', 'Type=0x2f00', `Label=${safeText(marker.label)}`, `Data0=(${ll.lat.toFixed(7)},${ll.lng.toFixed(7)})`, '[END]', '');
         });
-        Object.keys(this.savedRoutes).forEach((name, ri) => {
-            const r = this.normalizeRoute(this.savedRoutes[name]);
-            const code = `L${ri + 1}`;
-            lines.push(`[${code},0,${name.replace(/[\r\n,]/g, ' ').slice(0, 30)}]`);
-            r.points.forEach(p => lines.push(`[${code},1,${p[0].toFixed(7)},${p[1].toFixed(7)}]`));
-            lines.push('');
+        Object.entries(this.savedRoutes).forEach(([name, route]) => {
+            const points = this.normalizeRoute(route).points;
+            if (points.length < 2) return;
+            lines.push('[POLYLINE]', 'Type=0x06', `Label=${safeText(name)}`, `Data0=${coords(points)}`, '[END]', '');
         });
+
         const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1977,9 +2121,8 @@ const app = {
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1500);
-        this.showToast('📥 تم التصدير');
+        this.showToast('📥 تم تصدير ملف Polish MP');
     },
-
     clearMpMapData() {
         if (!confirm('حذف جميع البيانات (العلامات، المسارات، الخرائط المرفوعة)؟')) return;
         Object.keys(this.customMarkers).forEach(id => this.deleteMarker(id));
@@ -2023,3 +2166,29 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

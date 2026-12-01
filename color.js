@@ -1,7 +1,9 @@
 /* colors.js — RedSea v2.0 */
 const SEAMARK_COLORS = {
     '0x0100':'#fbbf24','0x0101':'#fcd34d','0x0102':'#fde68a','0x0103':'#16a34a','0x0104':'#15803d','0x0105':'#dc2626','0x0106':'#eab308',
-    '0x0400':'#7c2d12','0x0401':'#991b1b','0x0402':'#b91c1c','0x0403':'#dc2626','0x0404':'#7c2d12','0x0405':'#a16207','0x0406':'#525252','0x040a':'#dc2626','0x040b':'#b91c1c','0x040c':'#dc2626','0x040d':'#7c2d12','0x040e':'#a16207',
+    '0x10102':'#fbdbb2','0x10304':'#169fed','0x10305':'#47bded',
+    '0x10700':'#0f172a','0x10701':'#1e293b','0x6200':'#0f172a','0x10301':'#7a7f87',
+    '0x0400':'#7c2d12','0x0401':'#991b1b','0x0402':'#b91c1c','0x0403':'#dc2626','0x0404':'#7c2d12','0x0405':'#a16207','0x0406':'#525252','0x040a':'#dc2626','0x1040a':'#dc2626','0x040b':'#b91c1c','0x040c':'#dc2626','0x040d':'#7c2d12','0x040e':'#a16207',
     '0x0500':'#1e3a8a','0x0501':'#1e40af','0x0502':'#1d4ed8','0x0503':'#991b1b','0x0504':'#7f1d1d','0x0505':'#6366f1','0x0506':'#0891b2',
     '0x0700':'#0f172a','0x0701':'#1e293b','0x0702':'#334155',
     '0x1000':'#1e40af','0x1001':'#0284c7','0x1002':'#166534','0x1003':'#a16207','0x1004':'#78716c',
@@ -23,6 +25,12 @@ const SEAMARK_COLORS = {
     'topmark':'#000000','daymark':'#dc2626','notice':'#0891b2','small_craft_facility':'#0891b2','dam':'#78350f','weir':'#78350f','shoreline':'#1e40af','coastline':'#1e40af','water_level':'#0284c7','tide':'#0369a1','distance_mark':'#0d9488'
 };
 
+const MP_POLYGON_COLORS = {
+    '0x10101':'#FFFB96',
+    '0x306':'#47bded',
+    '0x302':'#169fed'
+};
+
 const GEOJSON_COLORS = {
     'landuse:land':'#8b7355','landuse:forest':'#166534','landuse:wood':'#166534','landuse:grass':'#4ade80','landuse:meadow':'#84cc16','landuse:farmland':'#ca8a04','landuse:residential':'#94a3b8','landuse:industrial':'#64748b','landuse:commercial':'#a78bfa','landuse:retail':'#c084fc','landuse:military':'#dc2626','landuse:cemetery':'#525252','landuse:quarry':'#a8a29e','landuse:orchard':'#65a30d','landuse:vineyard':'#7c2d12','landuse:recreation_ground':'#86efac','landuse:construction':'#facc15',
     'natural:wood':'#166534','natural:scrub':'#65a30d','natural:grassland':'#4ade80','natural:heath':'#a3a3a3','natural:sand':'#fcd34d','natural:beach':'#fbbf24','natural:rock':'#78716c','natural:bare_rock':'#a8a29e','natural:scree':'#9ca3af','natural:wetland':'#0d9488','natural:marsh':'#14b8a6','natural:water':'#0ea5e9','natural:bay':'#38bdf8','natural:coastline':'#1e40af','natural:reef':'#f97316','natural:shoal':'#fb923c','natural:cliff':'#57534e','natural:valley':'#a16207','natural:peak':'#7c3aed','natural:spring':'#06b6d4','natural:cave_entrance':'#292524',
@@ -39,7 +47,7 @@ const GEOJSON_COLORS = {
 
 const MP_ICONS = {
     '0x0100':'💡','0x0101':'💡','0x0102':'💡','0x0103':'🌊','0x0104':'🚩','0x0105':'🌊','0x0106':'🌊',
-    '0x0400':'⚠️','0x0401':'*','0x0402':'*','0x0403':'*','0x0404':'☠️','0x0405':'☠️','0x0406':'☠️','0x040a':'*','0x040b':'*','0x040c':'🌊','0x040d':'☠️','0x040e':'☠️',
+    '0x0400':'⚠️','0x0401':'*','0x0402':'*','0x0403':'*','0x0404':'☠️','0x0405':'☠️','0x0406':'☠️','0x040a':'*','0x1040a':'*','0x040b':'*','0x040c':'🌊','0x040d':'☠️','0x040e':'☠️',
     '0x0500':'⚓','0x0501':'⚓','0x0502':'⛔','0x0503':'🚫','0x0504':'⚠️','0x0505':'🛢️','0x0506':'⚓',
     '0x0700':'〰️','0x0701':'〰️','0x0702':'〰️',
     '0x1000':'🌊','0x1001':'🌊','0x1002':'🏝️','0x1003':'🏖️','0x1004':'🪨',
@@ -66,7 +74,7 @@ const SEAMARK_ICONS = {
 
 const MP_LABELS = {
     '0x0100':'منارة رئيسية','0x0101':'ضوء ثانوي','0x0102':'ضوء صغير','0x0103':'عوامة جانبية','0x0104':'علامة جانبية','0x0105':'عوامة خطر','0x0106':'عوامة اتجاهية',
-    '0x0400':'عائق / حطام','0x0401':'صخرة ظاهرة','0x0402':'صخرة مغمورة خطرة','0x0403':'صخرة مغمورة','0x0404':'حطام خطير','0x0405':'حطام','0x0406':'منطقة حطام','0x040a':'صخور','0x040b':'صخور مغمورة','0x040c':'شعبة / صخرة مغمورة','0x040d':'حطام خطير','0x040e':'حطام',
+    '0x0400':'عائق / حطام','0x0401':'صخرة ظاهرة','0x0402':'صخرة مغمورة خطرة','0x0403':'صخرة مغمورة','0x0404':'حطام خطير','0x0405':'حطام','0x0406':'منطقة حطام','0x040a':'صخور','0x1040a':'صخرة','0x040b':'صخور مغمورة','0x040c':'شعبة / صخرة مغمورة','0x040d':'حطام خطير','0x040e':'حطام',
     '0x0500':'منطقة بحرية / مرسى','0x0501':'منطقة بحرية','0x0502':'منطقة محظورة','0x0503':'منطقة عسكرية','0x0504':'منطقة خطرة','0x0505':'منطقة إنتاج','0x0506':'منطقة رسو',
     '0x0700':'نقطة عمق','0x0701':'عمق خطير','0x0702':'عمق ضحل',
     '0x1000':'خط ساحلي','0x1001':'خط مياه','0x1002':'يابسة / جزيرة','0x1003':'رمل / شاطئ','0x1004':'صخور ساحلية',
@@ -83,9 +91,22 @@ function autoColorFromString(str) {
     return palette[h % palette.length];
 }
 function getSeamarkColor(code) {
-    if (!code) return null;
-    const k = String(code).toLowerCase().replace(/^seamark:/, '').trim();
-    return SEAMARK_COLORS[k] || null;
+    if (code == null || code === '') return null;
+    const raw = String(code).toLowerCase().replace(/^seamark:/, '').trim();
+    if (SEAMARK_COLORS[raw]) return SEAMARK_COLORS[raw];
+
+    // MP sources may pad hexadecimal object types with leading zeros or extra fields.
+    const match = raw.match(/0x[0-9a-f]+/i);
+    if (!match) return null;
+    const normalized = match[0].toLowerCase().replace(/^0x0+(?=[0-9a-f])/, '0x');
+    return SEAMARK_COLORS[normalized] || null;
+}
+function getMPPolygonColor(code) {
+    if (code == null || code === '') return null;
+    const raw = String(code).toLowerCase().trim();
+    const match = raw.match(/0x[0-9a-f]+/i);
+    const key = match ? match[0].toLowerCase().replace(/^0x0+(?=[0-9a-f])/, '0x') : raw;
+    return MP_POLYGON_COLORS[key] || getSeamarkColor(code) || null;
 }
 function getSeamarkIcon(code) {
     if (!code) return null;
@@ -99,12 +120,15 @@ function getSeamarkLabel(code) {
 }
 function getGeoJSONColor(props) {
     if (!props) return '#fbbf24';
-    const mp = String(props.mp_type || props.MP_TYPE || '').toLowerCase();
-    if (mp && SEAMARK_COLORS[mp]) return SEAMARK_COLORS[mp];
-    const sm = String(props['seamark:type'] || props.seamark_type || '').toLowerCase();
-    if (sm && SEAMARK_COLORS[sm]) return SEAMARK_COLORS[sm];
-    const tp = String(props.type || props.Type || '').toLowerCase();
-    if (tp && SEAMARK_COLORS[tp]) return SEAMARK_COLORS[tp];
+    const mp = props.mp_type || props.MP_TYPE;
+    const mpColor = getSeamarkColor(mp);
+    if (mpColor) return mpColor;
+    const sm = props['seamark:type'] || props.seamark_type;
+    const smColor = getSeamarkColor(sm);
+    if (smColor) return smColor;
+    const tp = props.type || props.Type;
+    const typeColor = getSeamarkColor(tp);
+    if (typeColor) return typeColor;
     const ordered = ['landuse','natural','building','waterway','man_made','leisure','amenity','highway','railway','boundary','place'];
     for (const k of ordered) {
         if (props[k] && GEOJSON_COLORS[`${k}:${props[k]}`]) return GEOJSON_COLORS[`${k}:${props[k]}`];
@@ -120,3 +144,11 @@ function getFillOpacity(props) {
     if (isLand) return 0.35;
     return 0.5;
 }
+
+
+
+
+
+
+
+
