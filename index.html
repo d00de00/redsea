@@ -392,7 +392,7 @@
             </div>
             <hr class="border-white/20 my-3">
             <div id="uploadedMapsList" class="flex flex-col gap-2 max-h-36 overflow-y-auto mb-3"><div class="text-[10px] text-sky-200 text-center py-2">لا توجد خرائط مرفوعة.</div></div>
-            <label class="bg-amber-500 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-upload"></i><span>رفع ملف (OSM/GeoJSON/MP)</span><input type="file" accept=".mp,.txt,.json,.geojson,.sqlitedb,.mbtiles,.osm,.xml" class="hidden" onchange="app.handleMpFileUpload(event)"></label>
+            <label class="bg-amber-500 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-upload"></i><span>رفع ملف (OSM/GeoJSON/MP)</span><input type="file" accept="*/*" class="hidden" onchange="app.handleMpFileUpload(event)"></label>
             <button onclick="app.exportToMP()" class="bg-[#1e4587] border border-sky-300 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-download"></i><span>تصدير .mp</span></button>
             <button onclick="app.clearMpMapData()" class="bg-[#d90429] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-trash-can"></i><span>حذف كل البيانات</span></button>
         </div>
@@ -1818,6 +1818,35 @@ const app = {
         this.showToast('🗑️ حُذفت الخريطة');
     },
 
+    readFileAsArrayBuffer(file) {
+        if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
+            reader.readAsArrayBuffer(file);
+        });
+    },
+
+    readFileAsText(file, encoding = 'utf-8') {
+        if (encoding === 'utf-8' && file && typeof file.text === 'function') return file.text();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
+            reader.readAsText(file, encoding);
+        });
+    },
+
+    async readMPFileText(file) {
+        const headerBuffer = await this.readFileAsArrayBuffer(file.slice(0, 4096));
+        const headerBytes = new Uint8Array(headerBuffer);
+        let headerProbe = '';
+        for (let i = 0; i < headerBytes.length; i++) headerProbe += String.fromCharCode(headerBytes[i]);
+        const codePage = (headerProbe.match(/^CodePage\s*=\s*(\d+)/im) || [])[1];
+        const encodings = { '65001': 'utf-8', '1256': 'windows-1256', '1252': 'windows-1252', '1251': 'windows-1251', '1250': 'windows-1250', '1254': 'windows-1254' };
+        return this.readFileAsText(file, encodings[codePage] || 'utf-8');
+    },
     async handleMpFileUpload(event) {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
@@ -1825,7 +1854,7 @@ const app = {
         const ext = name.toLowerCase().split('.').pop();
         try {
             if (ext === 'geojson' || ext === 'json') {
-                const text = await file.text();
+                const text = await this.readFileAsText(file);
                 const gj = JSON.parse(text);
                 const layer = L.geoJSON(gj, {
                     style: (feat) => {
@@ -1866,7 +1895,7 @@ const app = {
     },
 
     async handleOSMFile(file, name) {
-        const text = await file.text();
+        const text = await this.readFileAsText(file);
         const doc = new DOMParser().parseFromString(text, 'application/xml');
         const nodes = {};
         doc.querySelectorAll('node').forEach(n => {
@@ -1997,14 +2026,7 @@ const app = {
         return new DepthLabelLayer(points, contours, rocks);
     },
     async handleMPFile(file, name) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const headerProbe = new TextDecoder('windows-1252').decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
-        const codePage = (headerProbe.match(/^CodePage\s*=\s*(\d+)/im) || [])[1];
-        const encodings = { '65001': 'utf-8', '1256': 'windows-1256', '1252': 'windows-1252', '1251': 'windows-1251', '1250': 'windows-1250', '1254': 'windows-1254' };
-        const encoding = encodings[codePage] || 'utf-8';
-        let text;
-        try { text = new TextDecoder(encoding).decode(bytes); }
-        catch (e) { text = new TextDecoder('utf-8').decode(bytes); }
+        let text = await this.readMPFileText(file);
         const group = L.featureGroup();
         const records = [];
         const depthLabelPoints = [];
@@ -2024,7 +2046,15 @@ const app = {
             current = null;
         };
 
-        for (const rawLine of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+        const mpLines = function* (source) {
+            let start = 0;
+            while (start <= source.length) {
+                const end = source.indexOf('\n', start);
+                yield source.slice(start, end < 0 ? source.length : end).replace(/\r$/, '');
+                start = end < 0 ? source.length + 1 : end + 1;
+            }
+        };
+        for (const rawLine of mpLines(text.replace(/^\uFEFF/, ''))) {
             const line = rawLine.trim();
             const section = line.match(/^\[(POI|POLYLINE|POLYGON)\]$/i);
             if (section) {
@@ -2047,12 +2077,12 @@ const app = {
 
         // Keep support for RedSea's older point-only export format.
         if (!records.length) {
-            text.split(/\r?\n/).forEach(line => {
+            for (const line of mpLines(text)) {
                 const match = line.match(/^\[([^\]]+)\]\s*$/);
-                if (!match) return;
+                if (!match) continue;
                 const parts = match[1].split(',').map(part => part.trim());
                 const code = parts[0] || '';
-                if (!code || !/^[GNLWBTC]/i.test(code) || parts[1] !== '1') return;
+                if (!code || !/^[GNLWBTC]/i.test(code) || parts[1] !== '1') continue;
                 let lat = Number(parts[2]);
                 let lng = Number(parts[3]);
                 if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -2062,8 +2092,10 @@ const app = {
                 if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
                     records.push({ kind: 'POI', fields: { Label: code, Type: '' }, coordinates: [[lat, lng]] });
                 }
-            });
+            }
         }
+
+        text = '';
 
         records.forEach(record => {
             const { kind, fields, coordinates } = record;
@@ -2166,6 +2198,8 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
+
 
 
 
