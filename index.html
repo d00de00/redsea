@@ -52,54 +52,138 @@
         .sail-go { background: #16a34a; animation: pulse-ring 1.6s infinite; }
         .sail-stop { background: #dc2626; }
         .sail-info { background: rgba(18,43,84,0.92); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.4); }
-        #blackCompassDial { transition: transform 0.15s ease-out; transform-origin: 50% 50%; }
         .leaflet-popup-content-wrapper { border-radius: 12px !important; border: 2px solid #1f3c73; font-family: 'Cairo', sans-serif; text-align: right; direction: rtl; }
         .leaflet-popup-content input, .leaflet-popup-content select { font-size: 16px; }
         .mk-label { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 800; font-size: 11px; color: #1a365d; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; pointer-events: none; }
         .modal-overlay { background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
         #splashScreen { position: fixed; inset: 0; z-index: 100; background: linear-gradient(135deg,#0d2347,#1e4587); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; transition: opacity 0.5s ease; }
 
-        /* ================= ثيم جارمن الإضافي (body.theme-garmin) ================= */
-        body.theme-garmin { background-color: #93cef0; }
-        body.theme-garmin #map { background-color: #9ed5f5; }
-        body.theme-garmin .garmin-only { display: flex !important; }
-        body:not(.theme-garmin) .garmin-only { display: none !important; }
-        body.theme-garmin .sea-only { display: none !important; }
-        body.theme-garmin .custom-scale-box { display: none !important; }
-
-        .garmin-compass-tape {
-            background: linear-gradient(90deg, #8f389e 0%, #8f389e 49.6%, #ffffff 49.6%, #ffffff 50.4%, #1ca64c 50.4%, #1ca64c 100%);
-            border-bottom: 2px solid #14171c;
-        }
-        .garmin-top-strip {
-            background: linear-gradient(180deg, #323741 0%, #1e2229 100%);
-            border-bottom: 1.5px solid #525a68;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.45);
-        }
-        .garmin-box {
-            background: linear-gradient(180deg, rgba(44,49,58,0.94) 0%, rgba(25,29,35,0.97) 100%);
-            border: 1px solid #636b7a;
-            border-radius: 4px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.5);
-            color: #fff;
-        }
-        .garmin-sq-btn {
-            width: 42px; height: 42px;
-            background: linear-gradient(180deg, #4b5260 0%, #2d323b 100%);
-            border: 1.5px solid #7d8594;
-            border-radius: 5px;
-            color: #fff;
-            display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+        /* ================= شريط البوصلة العلوي (أسلوب PUBG) ================= */
+        .pubg-compass-bar {
+            position: fixed;
+            top: calc(10px + var(--sat));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(360px, calc(100vw - 228px));
+            min-width: 170px;
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             cursor: pointer;
+            direction: ltr;
         }
-        .garmin-sq-btn:active { transform: scale(0.93); }
-        body.theme-garmin .leaflet-popup-content-wrapper {
-            background: #23272f !important; color: #fff !important; border-color: #c9a24b;
+        .pubg-compass-readout {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #fbbf24;
+            font-family: 'Roboto Condensed', sans-serif;
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1;
+            padding: 3px 10px;
+            border-radius: 6px 6px 0 0;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-bottom: none;
+            letter-spacing: 0.6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
         }
-        body.theme-garmin .leaflet-popup-tip { background: #23272f !important; }
+        .pubg-compass-window {
+            position: relative;
+            width: 100%;
+            height: 36px;
+            background: linear-gradient(180deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.62) 100%);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border-radius: 10px;
+            border: 1.5px solid rgba(255,255,255,0.35);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+        }
+        .pubg-compass-pointer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 7px solid #fbbf24;
+            z-index: 3;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
+        }
+        .pubg-compass-center-line {
+            position: absolute;
+            top: 6px;
+            bottom: 2px;
+            left: 50%;
+            width: 1.5px;
+            background: rgba(251, 191, 36, 0.65);
+            transform: translateX(-50%);
+            z-index: 2;
+        }
+        .pubg-compass-strip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            will-change: transform;
+        }
+        .pubg-tick {
+            width: 24px;
+            height: 100%;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 3px;
+            color: #e2e8f0;
+            font-family: 'Roboto Condensed', sans-serif;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+        }
+        .pubg-tick-label {
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 3px;
+        }
+        .pubg-tick.cardinal .pubg-tick-label {
+            font-size: 13px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+        .pubg-tick.north .pubg-tick-label {
+            color: #ef4444;
+        }
+        .pubg-tick.intercardinal .pubg-tick-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #cbd5e1;
+        }
+        .pubg-tick-mark {
+            width: 1.5px;
+            height: 5px;
+            background: rgba(255,255,255,0.45);
+        }
+        .pubg-tick.major .pubg-tick-mark {
+            width: 2px;
+            height: 8px;
+            background: rgba(255,255,255,0.85);
+        }
+        .pubg-tick.cardinal .pubg-tick-mark {
+            width: 2.5px;
+            height: 10px;
+            background: #fbbf24;
+        }
 
-        /* ================= الثيم الثالث: الوضع الليلي الملاحي (body.theme-night) ================= */
+        /* ================= الوضع الليلي الملاحي (body.theme-night) ================= */
         body.theme-night { background-color: #160707; }
         body.theme-night #map {
             background-color: #120606;
@@ -112,22 +196,24 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.65);
         }
         body.theme-night .top-sq-btn,
-        body.theme-night .circle-tool-btn,
-        body.theme-night .garmin-sq-btn {
+        body.theme-night .circle-tool-btn {
             background: linear-gradient(180deg, #3a1111 0%, #1d0808 100%) !important;
             border-color: #ef4444 !important;
             color: #fecaca !important;
         }
-        body.theme-night .garmin-top-strip,
-        body.theme-night .garmin-box {
-            background: linear-gradient(180deg, #290c0c 0%, #150606 100%) !important;
-            border-color: #991b1b !important;
-            color: #fecaca !important;
+        body.theme-night .pubg-compass-readout {
+            background: rgba(28, 8, 8, 0.92);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.45);
         }
-        body.theme-night .garmin-compass-tape {
-            background: linear-gradient(90deg, #450a0a 0%, #7f1d1d 49.6%, #fca5a5 49.6%, #fca5a5 50.4%, #450a0a 50.4%, #290707 100%) !important;
-            border-bottom-color: #7f1d1d !important;
+        body.theme-night .pubg-compass-window {
+            background: linear-gradient(180deg, rgba(32,8,8,0.92) 0%, rgba(20,5,5,0.75) 100%);
+            border-color: rgba(239, 68, 68, 0.5);
         }
+        body.theme-night .pubg-compass-pointer { border-top-color: #ef4444; }
+        body.theme-night .pubg-compass-center-line { background: rgba(239, 68, 68, 0.65); }
+        body.theme-night .pubg-tick { color: #fecaca; }
+        body.theme-night .pubg-tick.cardinal .pubg-tick-mark { background: #ef4444; }
         body.theme-night .custom-scale-text {
             color: #fca5a5;
             text-shadow: -1px -1px 0 #140505, 1px -1px 0 #140505, -1px 1px 0 #140505, 1px 1px 0 #140505;
@@ -144,7 +230,15 @@
         body.theme-night .leaflet-popup-tip { background: #240b0b !important; }
 
         body.theme-night .circle-tool-btn.circle-active { background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%) !important; border-color: #fff !important; }
-        body.theme-night .top-sq-btn.gps-on, body.theme-night .garmin-sq-btn.gps-on { background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%) !important; border-color: #fff !important; color: #fff !important; }
+        body.theme-night .top-sq-btn.gps-on { background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%) !important; border-color: #fff !important; color: #fff !important; }
+        @media (max-width: 420px) {
+            .pubg-compass-bar {
+                left: auto;
+                right: 12px;
+                transform: none;
+                width: calc(100vw - 126px);
+            }
+        }
         @media (max-height: 600px) { .circle-tool-btn { width: 40px; height: 40px; } .top-sq-btn { width: 40px; height: 40px; } .info-pill { font-size: 12px; padding: 5px 10px; min-width: 120px; } }
         .depth-label-only { background: transparent !important; border: 0 !important; color: #0f172a; font-family: 'Roboto Condensed', 'Cairo', sans-serif; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 4px #fff; pointer-events: none; }
     </style>
@@ -156,7 +250,7 @@
         <img src="icon-512.png" alt="RedSea" class="w-full h-full object-cover">
     </div>
     <h1 class="text-3xl font-black text-amber-300 tracking-wider mb-2">RedSea</h1>
-    <p class="text-sm text-sky-200 font-bold mb-8"> الملاحة البحرية </p>
+    <p class="text-sm text-sky-200 font-bold mb-8">الملاحةالبحريه</p>
     <div class="w-8 h-8 border-4 border-cyan-300 border-t-transparent rounded-full animate-spin"></div>
 </div>
 
@@ -173,8 +267,18 @@
     </svg>
 </div>
 
+<!-- ================= شريط البوصلة العلوي  ================= -->
+<div class="pubg-compass-bar" onclick="app.toggleCompass()" title="انقر لتفعيل/إيقاف البوصلة الحية">
+    <div class="pubg-compass-readout"><span id="pubgCompassDeg">0° N</span></div>
+    <div id="pubgCompassWindow" class="pubg-compass-window">
+        <div class="pubg-compass-pointer"></div>
+        <div class="pubg-compass-center-line"></div>
+        <div id="pubgCompassStrip" class="pubg-compass-strip"></div>
+    </div>
+</div>
+
 <!-- ================= عناصر الثيم البحري / الليلي ================= -->
-<div class="sea-only fixed left-3 z-20 flex flex-col items-start gap-2.5" style="top: calc(12px + var(--sat));" dir="ltr">
+<div class="fixed left-3 z-20 flex flex-col items-start gap-2.5" style="top: calc(12px + var(--sat));" dir="ltr">
     <div class="flex items-center gap-2.5">
         <button onclick="app.openMenu()" title="القائمة والخرائط" class="top-sq-btn btn-navy-sq"><i class="fa-solid fa-bars text-xl"></i></button>
         <button onclick="app.toggleGpsState()" title="حالة GPS" class="top-sq-btn btn-grey-sq gps-btn-ref"><i class="fa-solid fa-satellite-dish text-lg"></i></button>
@@ -202,87 +306,8 @@
     </div>
 </div>
 
-<div class="sea-only fixed right-3 z-20" style="top: calc(12px + var(--sat));">
-    <div class="w-[74px] h-[74px] rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.5)] cursor-pointer relative flex items-center justify-center bg-black border-2 border-slate-700" onclick="app.toggleCompass()" title="بوصلة">
-        <svg viewBox="0 0 120 120" class="w-full h-full">
-            <g class="compass-dial-ref" style="transition: transform 0.15s ease-out; transform-origin: 50% 50%;">
-                <g stroke="#fff" stroke-linecap="round">
-                    <line x1="60" y1="6" x2="60" y2="16" stroke-width="3"/><line x1="60" y1="104" x2="60" y2="114" stroke-width="3"/>
-                    <line x1="6" y1="60" x2="16" y2="60" stroke-width="3"/><line x1="104" y1="60" x2="114" y2="60" stroke-width="3"/>
-                </g>
-                <text x="24" y="66" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">W</text>
-                <text x="96" y="66" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">E</text>
-                <text x="60" y="102" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">S</text>
-                <polygon points="60,12 68,38 60,32 52,38" fill="#38b000"/>
-                <polygon points="60,32 68,38 60,60 52,38" fill="#ef233c" opacity="0.8"/>
-            </g>
-            <circle cx="60" cy="60" r="4" fill="#fff"/>
-        </svg>
-    </div>
-</div>
-
-<!-- ================= عناصر ثيم جارمن الإضافي ================= -->
-<header class="garmin-only fixed top-0 left-0 right-0 z-30 flex-col" style="padding-top: var(--sat);" dir="ltr">
-    <div class="garmin-compass-tape relative h-7 w-full overflow-hidden cursor-pointer" onclick="app.toggleCompass()" title="بوصلة جارمن العلوية">
-        <div class="absolute inset-0 bg-black/55"></div>
-        <div id="garminTapeRow" class="relative w-full h-full flex items-end justify-between px-3 text-white num-font font-bold text-xs"></div>
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-b-[12px] border-b-[#2563eb] mt-0.5"></div>
-    </div>
-    <div class="garmin-top-strip w-full grid grid-cols-12 items-stretch min-h-[46px] text-white">
-        <div class="col-span-3 sm:col-span-2 bg-black/35 px-2 py-1 flex flex-col justify-center items-center border-r border-gray-500">
-            <span class="text-[9px] text-gray-300 font-bold leading-none">GPS سرعة</span>
-            <div class="flex items-baseline gap-1 num-font">
-                <span class="garmin-speed-ref text-xl font-black leading-none">0.0</span>
-                <span class="text-[8px] text-gray-300 font-bold leading-none">KM/H</span>
-            </div>
-        </div>
-        <div class="col-span-6 sm:col-span-8 grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-600/70 px-1 py-1 text-center">
-            <div class="flex flex-col justify-center px-1 cursor-pointer" onclick="app.resetReferencePoint()">
-                <span class="text-[9px] text-gray-300 font-bold leading-tight">مسافة للوجهة</span>
-                <span class="garmin-dist-ref num-font text-sm font-extrabold leading-tight">0.00 km</span>
-            </div>
-            <div class="flex flex-col justify-center px-1">
-                <span class="text-[9px] text-gray-300 font-bold leading-tight">وصول</span>
-                <span class="garmin-eta-ref num-font text-xs sm:text-sm font-extrabold text-emerald-300 leading-tight">--</span>
-            </div>
-            <div class="hidden sm:flex flex-col justify-center px-1 cursor-pointer" onclick="app.updateWeather()">
-                <span class="text-[9px] text-gray-300 font-bold leading-tight">الطقس / الرياح</span>
-                <span class="garmin-weather-ref num-font text-xs font-extrabold text-amber-300 leading-tight">--°C • --</span>
-            </div>
-            <div class="hidden sm:flex flex-col justify-center px-1">
-                <span class="text-[9px] text-gray-300 font-bold leading-tight">الاتجاه</span>
-                <span class="garmin-bearing-ref num-font text-sm font-extrabold leading-tight">0°</span>
-            </div>
-        </div>
-        <div class="col-span-3 sm:col-span-2 bg-black/35 px-2 py-1 flex flex-col justify-center items-center border-l border-gray-500">
-            <span class="text-[9px] text-gray-300 font-bold leading-none">وقت من اليوم</span>
-            <span class="garmin-clock-ref num-font text-base sm:text-lg font-black leading-tight">--:--</span>
-        </div>
-    </div>
-</header>
-
-<div class="garmin-only fixed left-3 z-20 flex-col gap-2" style="top: calc(88px + var(--sat));" dir="ltr">
-    <button onclick="app.openMenu()" title="القائمة الرئيسية" class="garmin-sq-btn"><i class="fa-solid fa-bars text-base text-[#c9a24b]"></i></button>
-    <button onclick="app.toggleGpsState()" title="حالة GPS" class="garmin-sq-btn gps-btn-ref"><i class="fa-solid fa-satellite-dish text-base"></i></button>
-</div>
-
-<div class="garmin-only garmin-box flex-col fixed left-3 z-20 px-3 py-2 min-w-[146px] text-center" style="bottom: calc(14px + var(--sab));" dir="rtl">
-    <div class="text-[10px] text-gray-300 font-bold">المسافة المتبقية</div>
-    <div class="garmin-rem-ref num-font text-lg font-black text-amber-300 leading-tight">0.00 كم</div>
-    <div class="border-t border-gray-600/80 mt-1 pt-1">
-        <div class="text-[10px] text-gray-300 font-bold">السرعة / المسار</div>
-        <div class="garmin-course-ref num-font text-xs font-extrabold text-sky-300">--°</div>
-    </div>
-</div>
-
-<div class="garmin-only garmin-box flex-col fixed right-20 z-20 px-3 py-2 min-w-[162px] text-center cursor-pointer" onclick="app.copyCoords()" title="انقر لنسخ الإحداثيات" style="bottom: calc(14px + var(--sab));" dir="rtl">
-    <div class="text-[10px] text-gray-300 font-bold">موقع GPS</div>
-    <div class="garmin-dmm-lat num-font text-xs font-extrabold text-white leading-snug" dir="ltr">N 21°00.538'</div>
-    <div class="garmin-dmm-lng num-font text-xs font-extrabold text-white leading-snug" dir="ltr">E 039°15.325'</div>
-</div>
-
 <!-- ================= الأدوات الجانبية المشتركة ================= -->
-<div class="fixed right-3 z-20 flex flex-col gap-2.5 overflow-y-auto no-scrollbar" style="top: calc(105px + var(--sat)); bottom: calc(180px + var(--sab)); padding-right: 2px;">
+<div class="fixed right-3 z-20 flex flex-col gap-2.5 overflow-y-auto no-scrollbar" style="top: calc(74px + var(--sat)); bottom: calc(180px + var(--sab)); padding-right: 2px;">
     <button onclick="app.addEditableMarkerFromCenter()" class="circle-tool-btn circle-blue" title="حفظ موقع"><i class="fa-solid fa-location-dot text-lg"></i></button>
     <button id="measureBtn" onclick="app.toggleMeasureTool()" class="circle-tool-btn circle-blue" title="قياس مسار"><i class="fa-solid fa-route text-lg"></i></button>
     <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
@@ -374,7 +399,7 @@
         <div class="py-4 space-y-2.5 text-xs">
             <div class="w-14 h-14 bg-[#00a0c6] border-2 border-white rounded-2xl mx-auto flex items-center justify-center overflow-hidden"><img src="icon-512.png" alt="RedSea" class="w-full h-full object-cover"></div>
             <h4 class="font-black text-base text-amber-300">RedSea</h4>
-            <p class="text-sky-100 leading-relaxed text-[11px]"> ملاحة بحرية للهواتف الذكية</p>
+            <p class="text-sky-100 leading-relaxed text-[11px]">منظومة ملاحة بحرية ذكية للهواتف الذكية</p>
             <p class="text-[10px] text-amber-200">⚠️ لا يغني عن الخرائط الملاحية الرسمية</p>
             <p class="text-[9px] text-sky-300 leading-relaxed">الخرائط: © Esri و © OpenStreetMap contributors • المكتبة: Leaflet • الطقس: Open-Meteo</p>
             <div class="text-[10px] text-sky-300 font-bold pt-1">الإصدار 2.0</div>
@@ -447,6 +472,7 @@ const app = {
     headingLayerGroup: null,
     headingLine: null,
     currentHeadingDeg: null,
+    pubgDisplayDeg: 0,
     uploadedMaps: {},
     refPoint: [21.008971, 39.255416],
     homePort: [21.008971, 39.255416],
@@ -493,9 +519,8 @@ const app = {
 
     /* ================= التهيئة ================= */
     init() {
+        this.buildPubgCompass();
         this.loadThemePreference();
-        this.startClock();
-        this.renderGarminTape(0);
         setTimeout(() => {
             const splash = document.getElementById('splashScreen');
             if (splash) { splash.style.opacity = '0'; setTimeout(() => splash.remove(), 500); }
@@ -516,6 +541,65 @@ const app = {
             ov.addEventListener('click', (e) => { if (e.target === ov) this.closeAllModals(); });
         });
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.requestWakeLock(); });
+        window.addEventListener('resize', () => this.updatePubgCompass(this.pubgDisplayDeg, false));
+    },
+
+    buildPubgCompass() {
+        const strip = document.getElementById('pubgCompassStrip');
+        if (!strip) return;
+        const cardinals = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+        let html = '';
+        for (let deg = -180; deg <= 540; deg += 5) {
+            const norm = ((deg % 360) + 360) % 360;
+            const isCardinal = norm % 90 === 0;
+            const isInter = norm % 45 === 0 && !isCardinal;
+            const isMajor = norm % 15 === 0;
+            const label = cardinals[norm] || (isMajor ? String(norm) : '');
+            const cls = [
+                'pubg-tick',
+                isCardinal ? 'cardinal' : '',
+                norm === 0 ? 'north' : '',
+                isInter ? 'intercardinal' : '',
+                isMajor ? 'major' : ''
+            ].filter(Boolean).join(' ');
+            html += `<div class="${cls}"><span class="pubg-tick-label">${label}</span><span class="pubg-tick-mark"></span></div>`;
+        }
+        strip.innerHTML = html;
+        this.updatePubgCompass(0, false);
+    },
+
+    getCardinalShort(deg) {
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+    },
+
+    updatePubgCompass(deg, smooth = true) {
+        const strip = document.getElementById('pubgCompassStrip');
+        const win = document.getElementById('pubgCompassWindow');
+        const readout = document.getElementById('pubgCompassDeg');
+        if (!strip || !win) return;
+
+        const target = ((deg % 360) + 360) % 360;
+        if (!smooth) {
+            this.pubgDisplayDeg = target;
+        } else {
+            const cur = ((this.pubgDisplayDeg % 360) + 360) % 360;
+            const diff = ((target - cur + 540) % 360) - 180;
+            this.pubgDisplayDeg += diff;
+        }
+
+        const wrapped = ((this.pubgDisplayDeg % 360) + 360) % 360;
+        const pxPerDeg = 24 / 5; // 4.8px per degree
+        const indexOffset = (wrapped + 180) * pxPerDeg + 12;
+        const translateX = (win.clientWidth / 2) - indexOffset;
+
+        strip.style.transition = smooth ? 'transform 0.14s ease-out' : 'none';
+        strip.style.transform = `translate3d(${translateX.toFixed(1)}px, 0, 0)`;
+
+        if (readout) {
+            const rounded = Math.round(wrapped) % 360;
+            readout.textContent = `${rounded}° ${this.getCardinalShort(rounded)}`;
+        }
     },
 
     loadThemePreference() {
@@ -535,8 +619,7 @@ const app = {
     },
 
     applyTheme(notify = true) {
-        document.body.classList.remove('theme-garmin', 'theme-night');
-        if (this.currentTheme === 'garmin') document.body.classList.add('theme-garmin');
+        document.body.classList.remove('theme-night');
         if (this.currentTheme === 'night') document.body.classList.add('theme-night');
 
         const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
@@ -585,8 +668,7 @@ const app = {
         const spanMeters = Math.max(250, Math.min(25000, this.map.getBounds().getNorthEast().distanceTo(this.map.getBounds().getSouthWest()) * 0.45));
         const endPt = this.destinationFromBearing(origin[0], origin[1], bearing, spanMeters);
         const isNight = this.currentTheme === 'night';
-        const isGarmin = this.currentTheme === 'garmin';
-        const color = isNight ? '#ef4444' : (isGarmin ? '#111827' : '#0284c7');
+        const color = isNight ? '#ef4444' : '#0284c7';
 
         if (!this.headingLine) {
             this.headingLine = L.polyline([origin, endPt], {
@@ -597,40 +679,8 @@ const app = {
         }
     },
 
-    startClock() {
-        const tick = () => {
-            const now = new Date();
-            const txt = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
-            document.querySelectorAll('.garmin-clock-ref').forEach(el => { el.textContent = txt; });
-        };
-        tick();
-        setInterval(tick, 15000);
-    },
-
-    renderGarminTape(centerDeg = 0) {
-        const row = document.getElementById('garminTapeRow');
-        if (!row) return;
-        const dirs = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
-        const offsets = [-30, -20, -10, 0, 10, 20, 30];
-        row.innerHTML = offsets.map(off => {
-            const deg = ((Math.round(centerDeg / 10) * 10 + off) % 360 + 360) % 360;
-            const label = dirs[deg] || String(deg).padStart(2, '0');
-            return `<span class="flex flex-col items-center leading-none"><span class="text-[10px]">${label}</span><span class="h-2 w-px bg-white/80 mt-0.5"></span></span>`;
-        }).join('');
-    },
-
-    toGarminDmm(val, isLat) {
-        const hemi = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'W');
-        const abs = Math.abs(val);
-        const deg = Math.floor(abs);
-        const min = ((abs - deg) * 60).toFixed(3);
-        const padDeg = isLat ? String(deg).padStart(2, '0') : String(deg).padStart(3, '0');
-        const padMin = min.padStart(6, '0');
-        return `${hemi} ${padDeg}°${padMin}'`;
-    },
-
     setGpsVisualState(active) {
-        const isPlainSea = !document.body.classList.contains('theme-garmin') && !document.body.classList.contains('theme-night');
+        const isPlainSea = !document.body.classList.contains('theme-night');
         document.querySelectorAll('.gps-btn-ref').forEach(btn => {
             btn.classList.toggle('bg-[#38b000]', active);
             btn.classList.toggle('gps-on', active);
@@ -757,7 +807,7 @@ const app = {
         } else {
             label = target ? 'بانتظار GPS' : '0.00 كم';
         }
-        document.querySelectorAll('.rem-dist-ref, .garmin-rem-ref').forEach(el => { el.textContent = label; });
+        document.querySelectorAll('.rem-dist-ref').forEach(el => { el.textContent = label; });
         this.updateEta(meters, !!target);
     },
 
@@ -779,7 +829,7 @@ const app = {
                 }
             }
         }
-        document.querySelectorAll('.eta-text-ref, .garmin-eta-ref').forEach(el => { el.textContent = text; });
+        document.querySelectorAll('.eta-text-ref').forEach(el => { el.textContent = text; });
     },
 
     updateBaseMapButtons() {
@@ -794,7 +844,6 @@ const app = {
         });
     },
 
-    /* ✅ switchBaseMap محسّنة لإدارة طبقات uploaded */
     switchBaseMap(type) {
         if (this.currentBaseMap === type) return;
 
@@ -806,11 +855,9 @@ const app = {
             }
         }
 
-        // أخفِ الخريطة الأساسية الحالية
         const cur = this.baseLayers[this.currentBaseMap];
         if (cur && this.map.hasLayer(cur)) this.map.removeLayer(cur);
 
-        // أخفِ كل طبقات uploaded عند مغادرة الوضع
         if (this.currentBaseMap === 'uploaded') {
             Object.values(this.uploadedMaps).forEach(m => {
                 if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
@@ -830,7 +877,7 @@ const app = {
 
         try { localStorage.setItem('redsea_basemap', type); } catch (e) {}
         this.updateBaseMapButtons();
-        const names = { ocean: 'خريطة البحار', satellite: 'القمر الصناعي', uploaded: 'الخريطة المرفوعة' };
+        const names = { ocean: 'خريطة الأعماق', satellite: 'القمر الصناعي', uploaded: 'الخريطة المرفوعة' };
         this.showToast(`🗺️ ${names[type]}`);
         this.closeMpUploadModal();
     },
@@ -986,9 +1033,6 @@ const app = {
                 document.querySelectorAll('.weather-wind-ref').forEach(el => {
                     el.innerHTML = `<i class="fa-solid fa-wind text-sky-600"></i> ${wind} كم/س`;
                 });
-                document.querySelectorAll('.garmin-weather-ref').forEach(el => {
-                    el.textContent = `${temp}°C • ${wind} km/h`;
-                });
             }
         } catch (e) {
             if (reqId !== this.weatherRequestId) return;
@@ -998,11 +1042,9 @@ const app = {
             document.querySelectorAll('.weather-wind-ref').forEach(el => {
                 el.innerHTML = `<i class="fa-solid fa-wind text-sky-600"></i> -- كم/س`;
             });
-            document.querySelectorAll('.garmin-weather-ref').forEach(el => { el.textContent = '--°C • --'; });
         }
     },
 
-    /* ✅ إعادة الزرع آمنة */
     addMockMapElements() {
         let seeded = false;
         try { seeded = localStorage.getItem('redsea_seeded') === '1'; } catch (e) {}
@@ -1036,12 +1078,7 @@ const app = {
         const compassHeading = Number.isFinite(this.currentHeadingDeg) ? `${Math.round((this.currentHeadingDeg + 360) % 360)}°` : '--°';
         document.querySelectorAll('.compass-degree-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${compassHeading}`; });
 
-        document.querySelectorAll('.garmin-dmm-lat').forEach(el => { el.textContent = this.toGarminDmm(c.lat, true); });
-        document.querySelectorAll('.garmin-dmm-lng').forEach(el => { el.textContent = this.toGarminDmm(c.lng, false); });
-        document.querySelectorAll('.garmin-dist-ref').forEach(el => { el.textContent = `${(d / 1000).toFixed(2)} km`; });
-        document.querySelectorAll('.garmin-bearing-ref').forEach(el => { el.textContent = bearingStr; });
-
-        if (!this.compassActive) this.renderGarminTape(activeBearing);
+        if (!this.compassActive) this.updatePubgCompass(activeBearing, false);
         this.updateScale();
     },
 
@@ -1329,9 +1366,8 @@ const app = {
             window.removeEventListener('deviceorientation', this.handleOrientation, true);
             this.compassRotation = 0;
             this.currentHeadingDeg = null;
-            document.querySelectorAll('.compass-dial-ref').forEach(el => { el.style.transform = 'rotate(0deg)'; });
-            this.renderGarminTape(0);
             this.updateHeadingLine();
+            this.scheduleHudUpdate();
             this.showToast('🧭 تثبيت الشمال');
         } else {
             const start = () => {
@@ -1350,7 +1386,6 @@ const app = {
         let h = null;
         if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
         else if (e.alpha != null) {
-            // alpha النسبي ليس مرتبطاً بالشمال؛ نتجاهله لتفادي اتجاه خاطئ
             if (e.type !== 'deviceorientationabsolute' && e.absolute !== true) {
                 if (!app._relCompassWarned) { app._relCompassWarned = true; app.showToast('⚠️ جهازك لا يوفر بوصلة مطلقة'); }
                 return;
@@ -1364,8 +1399,7 @@ const app = {
         const t = -h;
         const d = ((t - app.compassRotation + 540) % 360) - 180;
         app.compassRotation += d;
-        document.querySelectorAll('.compass-dial-ref').forEach(el => { el.style.transform = `rotate(${app.compassRotation}deg)`; });
-        app.renderGarminTape(h);
+        app.updatePubgCompass(h, true);
         app.scheduleHudUpdate();
         if (app.userLocationMarker && app.compassActive) app.setArrowHeading(h);
     },
@@ -1373,7 +1407,6 @@ const app = {
     openMpUploadModal() { this.renderUploadedMaps(); this._show('mpModal'); },
     closeMpUploadModal() { this._hide('mpModal'); },
 
-    /* ✅ toggleMeasureTool مع تأكيد الإلغاء */
     toggleMeasureTool() {
         if (this.measureActive && this.measurePoints.length > 1) {
             let n = Object.keys(this.savedRoutes).length + 1;
@@ -1607,7 +1640,6 @@ const app = {
         this.showToast('ألغي');
     },
 
-    /* ✅ toggleGpsState مكتملة */
     toggleGpsState() {
         this.gpsActive = !this.gpsActive;
         if (this.gpsActive) {
@@ -1684,7 +1716,7 @@ const app = {
         const h = this.computeArrowHeading(lat, lng, heading, sp);
         this.setArrowHeading(h);
         this.currentHeadingDeg = h;
-        this.renderGarminTape(h);
+        this.updatePubgCompass(h, true);
 
         if (this.trackActive) {
             const last = this.trackPoints[this.trackPoints.length - 1];
@@ -1730,8 +1762,6 @@ const app = {
         const course = Math.round(h) + '°';
         document.querySelectorAll('.nav-speed-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-gauge text-cyan-700"></i> ${speedKmh} كم/س`; });
         document.querySelectorAll('.nav-course-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${course}`; });
-        document.querySelectorAll('.garmin-speed-ref').forEach(el => { el.textContent = speedKmh; });
-        document.querySelectorAll('.garmin-course-ref').forEach(el => { el.textContent = course; });
 
         this.updateHud();
         this.updateHeadingLine();
@@ -2201,7 +2231,6 @@ const app = {
         }
         finishRecord();
 
-        // Keep support for RedSea's older point-only export format.
         if (!records.length) {
             for (const line of mpLines(text)) {
                 const match = line.match(/^\[([^\]]+)\]\s*$/);
@@ -2321,7 +2350,6 @@ const app = {
     }
 };
 
-/* ✅ تهيئة التطبيق */
 document.addEventListener('DOMContentLoaded', () => {
     app.init();
     setTimeout(() => app.ensureSeededFlag(), 300);
@@ -2329,32 +2357,3 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
