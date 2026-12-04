@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redsea-v2-cache-v31';
+const CACHE_NAME = 'redsea-v2-cache-v32';
 const CORE_ASSETS = [
     './',
     './index.html',
