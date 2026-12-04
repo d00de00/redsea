@@ -64,7 +64,7 @@
             top: calc(10px + var(--sat));
             left: 50%;
             transform: translateX(-50%);
-            width: min(360px, calc(100vw - 228px));
+            width: min(360px, calc(70vw - 228px));
             min-width: 170px;
             z-index: 25;
             display: flex;
@@ -312,7 +312,10 @@
     <button id="measureBtn" onclick="app.toggleMeasureTool()" class="circle-tool-btn circle-blue" title="قياس مسار"><i class="fa-solid fa-route text-lg"></i></button>
     <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
     <button id="trackBtn" onclick="app.toggleTrackRecording()" class="circle-tool-btn circle-grey" title="تسجيل الأثر"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
-    <button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
+    
+	    <button id="themeBtn" onclick="app.cycleTheme()" class="circle-tool-btn circle-blue" title="تبديل الثيم">
+        <i id="themeBtnIcon" class="fa-solid fa-moon text-lg"></i>
+    </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
 </div>
 
 <div class="fixed right-3 z-20 flex flex-col gap-2" style="bottom: calc(16px + var(--sab));">
@@ -332,8 +335,8 @@
         <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-compass text-amber-400"></i> لوحة التحكم</h3><button onclick="app.closeMenu()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
         <div class="py-3 space-y-2.5 text-sm">
             <button onclick="app.cycleTheme()" class="w-full bg-amber-600 border border-amber-200 text-white font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-between shadow">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-palette text-amber-200 w-5"></i><span>تبديل الثيم</span></span>
-                <span id="currentThemeBadge" class="text-xs bg-black/35 px-2.5 py-0.5 rounded-lg">بحري</span>
+                <span class="flex ite
+             
             </button>
             <button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>جدول وتقويم الصيد</span></button>
             <button onclick="app.openLocationsModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-location-dot text-amber-400 w-5"></i><span>المواضع والمسارات</span></button>
@@ -617,27 +620,32 @@ const app = {
         this.applyTheme(true);
         this.closeMenu();
     },
+applyTheme(notify = true) {
+    document.body.classList.remove('theme-night');
+    if (this.currentTheme === 'night') document.body.classList.add('theme-night');
 
-    applyTheme(notify = true) {
-        document.body.classList.remove('theme-night');
-        if (this.currentTheme === 'night') document.body.classList.add('theme-night');
+    const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
+    const toasts = { sea: '🌊 تم تفعيل الثيم البحري', night: '🔴 تم تفعيل الوضع الليلي الملاحي' };
+    const colors = { sea: '#1e3a6e', night: '#1f0808' };
 
-        const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
-        const toasts = {
-            sea: '🌊 تم تفعيل الثيم البحري',
-            night: '🔴 تم تفعيل الوضع الليلي الملاحي'
-        };
-        const colors = { sea: '#1e3a6e', night: '#1f0808' };
+    const badge = document.getElementById('currentThemeBadge');
+    if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
 
-        const badge = document.getElementById('currentThemeBadge');
-        if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
-        const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
-        if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
-        this.updateHeadingLine();
-        this.updateHud();
-        if (notify) this.showToast(toasts[this.currentTheme]);
-    },
+    // ✅ جديد: تحديث أيقونة زر الثيم في الشاشة الرئيسية
+    const icon = document.getElementById('themeBtnIcon');
+    if (icon) {
+        icon.className = this.currentTheme === 'night'
+            ? 'fa-solid fa-sun text-lg'   // في الوضع الليلي → اضغط للعودة للبحري
+            : 'fa-solid fa-moon text-lg';  // في الوضع البحري → اضغط للوضع الليلي
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
+    if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
+    this.updateHeadingLine();
+    this.updateHud();
+    if (notify) this.showToast(toasts[this.currentTheme]);
+},
 
     destinationFromBearing(lat, lng, bearingDeg, distanceMeters) {
         const R = 6378137;
