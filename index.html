@@ -313,11 +313,8 @@
     <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
     <button id="trackBtn" onclick="app.toggleTrackRecording()" class="circle-tool-btn circle-grey" title="تسجيل الأثر"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
     
-	    <button id="themeSeaBtn" onclick="app.setTheme('sea')" class="circle-tool-btn circle-blue" title="الثيم البحري" aria-label="تفعيل الثيم البحري">
-        <i class="fa-solid fa-water text-lg"></i>
-    </button>
-    <button id="themeNightBtn" onclick="app.setTheme('night')" class="circle-tool-btn circle-blue" title="الثيم الليلي الملاحي" aria-label="تفعيل الثيم الليلي الملاحي">
-        <i class="fa-solid fa-moon text-lg"></i>
+    <button id="themeToggleBtn" onclick="app.cycleTheme()" class="circle-tool-btn circle-blue" title="تبديل الثيم" aria-label="التبديل بين الثيم البحري والليلي">
+        <i id="themeBtnIcon" class="fa-solid fa-moon text-lg"></i>
     </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
 </div>
 
@@ -643,15 +640,15 @@ applyTheme(notify = true) {
             : 'fa-solid fa-moon text-lg';  // في الوضع البحري → اضغط للوضع الليلي
     }
 
-    const seaBtn = document.getElementById('themeSeaBtn');
-    const nightBtn = document.getElementById('themeNightBtn');
-    if (seaBtn) {
-        seaBtn.classList.toggle('circle-active', this.currentTheme === 'sea');
-        seaBtn.setAttribute('aria-pressed', String(this.currentTheme === 'sea'));
-    }
-    if (nightBtn) {
-        nightBtn.classList.toggle('circle-active', this.currentTheme === 'night');
-        nightBtn.setAttribute('aria-pressed', String(this.currentTheme === 'night'));
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    if (themeToggleBtn) {
+        themeToggleBtn.classList.add('circle-active');
+        themeToggleBtn.setAttribute('aria-label', this.currentTheme === 'night'
+            ? 'التبديل إلى الثيم البحري'
+            : 'التبديل إلى الثيم الليلي الملاحي');
+        themeToggleBtn.setAttribute('title', this.currentTheme === 'night'
+            ? 'العودة إلى الثيم البحري'
+            : 'التبديل إلى الثيم الليلي الملاحي');
     }
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
