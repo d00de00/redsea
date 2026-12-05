@@ -931,7 +931,7 @@ applyTheme(notify = true) {
             Object.keys(this.customMarkers).forEach(id => {
                 const m = this.customMarkers[id];
                 const ll = m.marker.getLatLng();
-                markersData[id] = { lat: ll.lat, lng: ll.lng, label: m.label, icon: m.icon, color: m.color || null };
+                markersData[id] = { lat: ll.lat, lng: ll.lng, label: m.label, icon: m.icon, color: m.color || null, category: m.category || null };
             });
             localStorage.setItem('redsea_markers', JSON.stringify(markersData));
             localStorage.setItem('redsea_routes', JSON.stringify(this.savedRoutes));
@@ -946,7 +946,7 @@ applyTheme(notify = true) {
             Object.keys(savedMarkers).forEach(id => {
                 try {
                     const it = savedMarkers[id];
-                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null);
+                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null, it.category || null);
                 } catch (e) { console.warn('marker', e); }
             });
         }
@@ -1807,13 +1807,46 @@ applyTheme(notify = true) {
 
     addEditableMarkerFromCenter() {
         const c = this.map.getCenter();
-        const label = prompt('اسم العلامة:', `علامة ${Object.keys(this.customMarkers).length + 1}`);
-        if (!label || !label.trim()) return;
-        this.addEditableMarker([c.lat, c.lng], label.trim(), '📍', true);
-        this.showToast(`📌 ${label.trim()}`);
+        const categories = [
+            { key: 'fish', icon: '🐟', name: 'سمكة' },
+            { key: 'dive', icon: '🤿', name: 'غوص' },
+            { key: 'swim', icon: '🏊', name: 'سباحة' },
+            { key: 'fishing', icon: '🎣', name: 'صيد' }
+        ];
+        const choice = prompt('اختر نوع الموقع واكتب رقمه:\n1- 🐟 سمكة\n2- 🤿 غوص\n3- 🏊 سباحة\n4- 🎣 صيد', '1');
+        if (choice === null) return;
+        const category = categories[Number(choice) - 1];
+        if (!category) { this.showToast('⚠️ اختر رقماً من 1 إلى 4'); return; }
+        const defaultName = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
+        const label = prompt('اكتب اسم الموقع (يمكنك تغييره لاحقاً):', defaultName);
+        if (label === null || !label.trim()) return;
+        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, category.key);
+        this.showToast(`${category.icon} تم حفظ: ${label.trim()}`);
     },
 
-    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null) {
+    markerPopupContent(id, latlng) {
+        const item = this.customMarkers[id];
+        if (!item) return '';
+        return `<b>${item.icon || '📍'} ${this.esc(item.label)}</b><br>
+            <span style="font-size:10px;color:#666;">${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}</span><br>
+            <button onclick="app.renameMarker(${id})" style="margin-top:6px;margin-left:4px;background:#2563eb;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">تغيير الاسم</button>
+            <button onclick="app.deleteMarker(${id})" style="margin-top:6px;background:#dc2626;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">حذف</button>`;
+    },
+
+    renameMarker(id) {
+        const item = this.customMarkers[id];
+        if (!item) return;
+        const nextName = prompt('الاسم الجديد للموقع:', item.label);
+        if (nextName === null || !nextName.trim()) return;
+        item.label = nextName.trim();
+        const ll = item.marker.getLatLng();
+        item.marker.setPopupContent(this.markerPopupContent(id, ll));
+        this.saveToLocalStorage();
+        item.marker.openPopup();
+        this.showToast('✏️ تم تغيير اسم الموقع');
+    },
+
+    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null, category = null) {
         const id = ++this.markerIdCounter;
         const markerColor = color || '#1e4587';
         const iconHtml = this.iconGlyph(icon);
@@ -1829,18 +1862,14 @@ applyTheme(notify = true) {
             popupAnchor: [0, -36]
         });
         const marker = L.marker(latlng, { icon: iconObj, draggable: true }).addTo(this.markerLayerGroup);
-        this.customMarkers[id] = { marker, label, icon, color: markerColor };
-
-        marker.bindPopup(`<b>${this.esc(label)}</b><br>
-            <span style="font-size:10px;color:#666;">${latlng[0].toFixed(5)}, ${latlng[1].toFixed(5)}</span><br>
-            <button onclick="app.deleteMarker(${id})" style="margin-top:6px;background:#dc2626;color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">حذف</button>`);
+        this.customMarkers[id] = { marker, label, icon, color: markerColor, category };
+        marker.bindPopup(this.markerPopupContent(id, marker.getLatLng()));
 
         marker.on('dragend', () => {
             const ll = marker.getLatLng();
             this.customMarkers[id].marker = marker;
             this.saveToLocalStorage();
-            marker.setPopupContent(`<b>${this.esc(label)}</b><br><span style="font-size:10px;color:#666;">${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</span><br>
-                <button onclick="app.deleteMarker(${id})" style="margin-top:6px;background:#dc2626;color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">حذف</button>`);
+            marker.setPopupContent(this.markerPopupContent(id, ll));
         });
 
         if (save) this.saveToLocalStorage();
