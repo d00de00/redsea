@@ -326,16 +326,16 @@
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button onclick="app.saveMarkerCategory('fish')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🐟</span>
+            <span style="display:block;font-size:25px;">🐟</span><b style="font-size:12px;">سمكة</b>
         </button>
         <button onclick="app.saveMarkerCategory('dive')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🤿</span>
+            <span style="display:block;font-size:25px;">🤿</span><b style="font-size:12px;">غوص</b>
         </button>
         <button onclick="app.saveMarkerCategory('swim')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🏊</span>
+            <span style="display:block;font-size:25px;">🏊</span><b style="font-size:12px;">سباحة</b>
         </button>
         <button onclick="app.saveMarkerCategory('fishing')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🎣</span>
+            <span style="display:block;font-size:25px;">🎣</span><b style="font-size:12px;">صيد</b>
         </button>
     </div>
 </div>
@@ -422,7 +422,7 @@
             <h4 class="font-black text-base text-amber-300">RedSea</h4>
             <p class="text-sky-100 leading-relaxed text-[11px]">منظومة ملاحة بحرية ذكية للهواتف الذكية</p>
             <p class="text-[10px] text-amber-200">⚠️ لا يغني عن الخرائط الملاحية الرسمية</p>
-            <p class="text-[9px] text-sky-300 leading-relaxed">الخرائط: © Esri و © OpenStreetMap contributors • المكتبة: Leaflet • الطقس: Open-Meteo</p>
+            <p class="text-[9px] text-sky-300 leading-relaxed">الخرائط: © Esri و © OpenStreetMap contributors • المكتبة: Leaflet</p>
             <div class="text-[10px] text-sky-300 font-bold pt-1">الإصدار 2.0</div>
         </div>
         <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs">عودة</button>
@@ -524,8 +524,6 @@ const app = {
     measurePoints: [],
     measureLine: null,
     homeLine: null,
-    weatherTimeout: null,
-    weatherRequestId: 0,
     hudPending: false,
     trackActive: false,
     trackPoints: [],
@@ -1055,35 +1053,6 @@ applyTheme(notify = true) {
             btn.classList.remove('circle-active');
             if (this.trackPoints.length > 1) try { localStorage.setItem('redsea_track', JSON.stringify(this.trackPoints)); } catch (e) {}
             this.showToast(`⏹️ إيقاف — الطول: ${this.fmtDist(this.pathLength(this.trackPoints))}`);
-        }
-    },
-
-    async updateWeather() {
-        const c = this.map.getCenter();
-        const reqId = ++this.weatherRequestId;
-        try {
-            const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(4)}&longitude=${c.lng.toFixed(4)}&current=temperature_2m,wind_speed_10m`);
-            if (!r.ok) throw new Error();
-            const d = await r.json();
-            if (reqId !== this.weatherRequestId) return;
-            if (d && d.current) {
-                const temp = Math.round(d.current.temperature_2m);
-                const wind = Math.round(d.current.wind_speed_10m);
-                document.querySelectorAll('.weather-temp-ref').forEach(el => {
-                    el.innerHTML = `<i class="fa-solid fa-temperature-half text-red-500"></i> ${temp}°C`;
-                });
-                document.querySelectorAll('.weather-wind-ref').forEach(el => {
-                    el.innerHTML = `<i class="fa-solid fa-wind text-sky-600"></i> ${wind} كم/س`;
-                });
-            }
-        } catch (e) {
-            if (reqId !== this.weatherRequestId) return;
-            document.querySelectorAll('.weather-temp-ref').forEach(el => {
-                el.innerHTML = `<i class="fa-solid fa-temperature-half text-red-500"></i> --°C`;
-            });
-            document.querySelectorAll('.weather-wind-ref').forEach(el => {
-                el.innerHTML = `<i class="fa-solid fa-wind text-sky-600"></i> -- كم/س`;
-            });
         }
     },
 
