@@ -308,7 +308,7 @@
 
 <!-- ================= الأدوات الجانبية المشتركة ================= -->
 <div class="fixed right-3 z-20 flex flex-col gap-2.5 overflow-y-auto no-scrollbar" style="top: calc(74px + var(--sat)); bottom: calc(180px + var(--sab)); padding-right: 2px;">
-    <button onclick="app.addEditableMarkerFromCenter()" class="circle-tool-btn circle-blue" title="حفظ موقع"><i class="fa-solid fa-location-dot text-lg"></i></button>
+    <button onclick="app.openSaveLocationPanel()" class="circle-tool-btn circle-blue" title="حفظ موقع"><i class="fa-solid fa-location-dot text-lg"></i></button>
     <button id="measureBtn" onclick="app.toggleMeasureTool()" class="circle-tool-btn circle-blue" title="قياس مسار"><i class="fa-solid fa-route text-lg"></i></button>
     <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
     <button id="trackBtn" onclick="app.toggleTrackRecording()" class="circle-tool-btn circle-grey" title="تسجيل الأثر"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
@@ -316,6 +316,28 @@
     <button id="themeToggleBtn" onclick="app.cycleTheme()" class="circle-tool-btn circle-blue" title="تبديل الثيم" aria-label="التبديل بين الثيم البحري والليلي">
         <i id="themeBtnIcon" class="fa-solid fa-moon text-lg"></i>
     </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
+</div>
+
+<!-- لوحة تصنيف الموقع المحفوظ -->
+<div id="saveLocationPanel" dir="rtl" style="display:none;position:fixed;right:66px;top:calc(74px + var(--sat));z-index:50;width:190px;padding:12px;background:rgba(255,255,255,.97);border:1px solid rgba(30,69,135,.22);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.24);backdrop-filter:blur(10px);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:13px;color:#17345f;">حفظ موقع جديد</strong>
+        <button onclick="app.closeSaveLocationPanel()" aria-label="إغلاق" style="border:0;background:#e8eef7;color:#17345f;border-radius:8px;width:25px;height:25px;font-size:17px;line-height:1;">×</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button onclick="app.saveMarkerCategory('fish')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🐟</span><b style="font-size:12px;">سمكة</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('dive')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🤿</span><b style="font-size:12px;">غوص</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('swim')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🏊</span><b style="font-size:12px;">سباحة</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('fishing')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🎣</span><b style="font-size:12px;">صيد</b>
+        </button>
+    </div>
 </div>
 
 <div class="fixed right-3 z-20 flex flex-col gap-2" style="bottom: calc(16px + var(--sab));">
@@ -1805,22 +1827,32 @@ applyTheme(notify = true) {
         }
     },
 
-    addEditableMarkerFromCenter() {
+    openSaveLocationPanel() {
+        const panel = document.getElementById('saveLocationPanel');
+        if (!panel) return;
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    },
+
+    closeSaveLocationPanel() {
+        const panel = document.getElementById('saveLocationPanel');
+        if (panel) panel.style.display = 'none';
+    },
+
+    saveMarkerCategory(categoryKey) {
+        const categories = {
+            fish: { icon: '🐟', name: 'سمكة' },
+            dive: { icon: '🤿', name: 'غوص' },
+            swim: { icon: '🏊', name: 'سباحة' },
+            fishing: { icon: '🎣', name: 'صيد' }
+        };
+        const category = categories[categoryKey];
+        if (!category) return;
         const c = this.map.getCenter();
-        const categories = [
-            { key: 'fish', icon: '🐟', name: 'سمكة' },
-            { key: 'dive', icon: '🤿', name: 'غوص' },
-            { key: 'swim', icon: '🏊', name: 'سباحة' },
-            { key: 'fishing', icon: '🎣', name: 'صيد' }
-        ];
-        const choice = prompt('اختر نوع الموقع واكتب رقمه:\n1- 🐟 سمكة\n2- 🤿 غوص\n3- 🏊 سباحة\n4- 🎣 صيد', '1');
-        if (choice === null) return;
-        const category = categories[Number(choice) - 1];
-        if (!category) { this.showToast('⚠️ اختر رقماً من 1 إلى 4'); return; }
         const defaultName = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
-        const label = prompt('اكتب اسم الموقع (يمكنك تغييره لاحقاً):', defaultName);
+        const label = prompt('اكتب اسم الموقع:', defaultName);
+        this.closeSaveLocationPanel();
         if (label === null || !label.trim()) return;
-        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, category.key);
+        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, categoryKey);
         this.showToast(`${category.icon} تم حفظ: ${label.trim()}`);
     },
 
