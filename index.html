@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#1e3a6e">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
-    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
@@ -267,7 +267,7 @@
     </svg>
 </div>
 
-<!-- ================= شريط البوصلة العلوي ================= -->
+<!-- ================= شريط البوصلة العلوي  ================= -->
 <div class="pubg-compass-bar" onclick="app.toggleCompass()" title="انقر لتفعيل/إيقاف البوصلة الحية">
     <div class="pubg-compass-readout"><span id="pubgCompassDeg">0° N</span></div>
     <div id="pubgCompassWindow" class="pubg-compass-window">
@@ -312,74 +312,30 @@
     <button id="measureBtn" onclick="app.toggleMeasureTool()" class="circle-tool-btn circle-blue" title="قياس مسار"><i class="fa-solid fa-route text-lg"></i></button>
     <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
     <button id="trackBtn" onclick="app.toggleTrackRecording()" class="circle-tool-btn circle-grey" title="تسجيل الأثر"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
+    
     <button id="themeToggleBtn" onclick="app.cycleTheme()" class="circle-tool-btn circle-blue" title="تبديل الثيم" aria-label="التبديل بين الثيم البحري والليلي">
         <i id="themeBtnIcon" class="fa-solid fa-moon text-lg"></i>
-    </button>
-    <button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
+    </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
 </div>
 
-<!-- ================= نافذة حفظ موقع جديد (Modal محسّنة) ================= -->
-<div id="saveLocationModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
-    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
-        <div class="flex items-center justify-between pb-3 border-b border-white/20 mb-3">
-            <div>
-                <h3 class="font-extrabold text-sm flex items-center gap-2 text-amber-300">
-                    <i class="fa-solid fa-location-dot"></i> حفظ موقع جديد
-                </h3>
-                <div id="saveLocationCoordsPreview" class="text-[10px] text-sky-200 mt-0.5 num-font">-- ش، -- ق</div>
-            </div>
-            <button type="button" onclick="app.closeSaveLocationPanel()" class="text-sky-200 hover:text-white p-1" aria-label="إغلاق">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-        </div>
-
-        <div class="flex items-center justify-between text-sky-200 text-[11px] font-bold mb-1.5">
-            <span>اختر رمزًا بحريًا</span>
-            <span id="selectedIconLabel" class="text-amber-300">موقع (📍)</span>
-        </div>
-
-        <div id="saveEmojiGrid" class="grid grid-cols-4 gap-1.5 mb-3">
-            <button type="button" data-emoji="maki:fishing" data-label="صيد" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="صيد" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/fishing.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:diving" data-label="غوص" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="غوص" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/diving.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:reef" data-label="شعاب مرجانية" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="شعاب مرجانية" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/reef.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:aquarium" data-label="حياة بحرية" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="حياة بحرية" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/aquarium.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:harbor" data-label="ميناء" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="ميناء" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/harbor.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:ferry" data-label="عبّارة" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="عبّارة" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/ferry.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:lighthouse" data-label="منارة" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="منارة" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/lighthouse.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:slipway" data-label="منحدر قوارب" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="منحدر إنزال القوارب" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/slipway.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:swimming" data-label="سباحة" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="سباحة" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/swimming.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:beach" data-label="شاطئ" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="شاطئ" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/beach.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:racetrack-boat" data-label="قوارب" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="قوارب" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/racetrack-boat.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:water" data-label="مياه" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="مياه" class="emoji-choice-btn border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center transition"><img src="marine-icons/water.svg" alt="" style="width:24px;height:24px;"></button>
-            <button type="button" data-emoji="maki:seafood" data-label="صيد بحري" onclick="app.selectSaveEmoji(this.dataset.emoji, this.dataset.label)" title="صيد بحري" class="emoji-choice-btn col-span-2 border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center gap-2 transition"><img src="marine-icons/restaurant-seafood.svg" alt="" style="width:22px;height:22px;"><span class="text-[11px] font-bold">صيد بحري</span></button>
-        </div>
-
-        <div class="text-sky-200 text-[11px] font-bold mb-1.5">لون العلامة</div>
-        <div id="saveColorPicker" class="flex items-center gap-2 mb-3">
-            <button type="button" data-color="#1e4587" onclick="app.selectSaveColor(this.dataset.color)" class="color-choice-btn w-7 h-7 rounded-full bg-[#1e4587] border-2 border-white ring-2 ring-amber-300" aria-label="أزرق بحري"></button>
-            <button type="button" data-color="#dc2626" onclick="app.selectSaveColor(this.dataset.color)" class="color-choice-btn w-7 h-7 rounded-full bg-[#dc2626] border-2 border-white" aria-label="أحمر"></button>
-            <button type="button" data-color="#16a34a" onclick="app.selectSaveColor(this.dataset.color)" class="color-choice-btn w-7 h-7 rounded-full bg-[#16a34a] border-2 border-white" aria-label="أخضر"></button>
-            <button type="button" data-color="#d97706" onclick="app.selectSaveColor(this.dataset.color)" class="color-choice-btn w-7 h-7 rounded-full bg-[#d97706] border-2 border-white" aria-label="كهرماني"></button>
-            <button type="button" data-color="#0891b2" onclick="app.selectSaveColor(this.dataset.color)" class="color-choice-btn w-7 h-7 rounded-full bg-[#0891b2] border-2 border-white" aria-label="سماوي"></button>
-        </div>
-
-        <div class="relative mb-3">
-            <input id="saveLocationName" type="text" maxlength="40" placeholder="اسم الموقع"
-                   onkeydown="if(event.key==='Enter'){event.preventDefault();app.saveSelectedLocation();}"
-                   class="w-full rounded-lg p-2.5 pl-9 text-slate-900 text-sm font-bold" aria-label="اسم الموقع">
-            <button type="button" onclick="const i=document.getElementById('saveLocationName');if(i){i.value='';i.dataset.autoNamed='0';i.focus();}"
-                    class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1" aria-label="مسح الاسم">
-                <i class="fa-solid fa-circle-xmark"></i>
-            </button>
-        </div>
-
-        <button type="button" onclick="app.saveSelectedLocation()"
-                class="w-full bg-[#1e5b9a] hover:bg-[#2569ad] text-white font-bold py-2.5 rounded-xl text-sm mb-2">
-            <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ الموقع
+<!-- لوحة تصنيف الموقع المحفوظ -->
+<div id="saveLocationPanel" dir="rtl" style="display:none;position:fixed;right:66px;top:calc(74px + var(--sat));z-index:50;width:190px;padding:12px;background:rgba(255,255,255,.97);border:1px solid rgba(30,69,135,.22);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.24);backdrop-filter:blur(10px);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:13px;color:#17345f;">حفظ موقع جديد</strong>
+        <button onclick="app.closeSaveLocationPanel()" aria-label="إغلاق" style="border:0;background:#e8eef7;color:#17345f;border-radius:8px;width:25px;height:25px;font-size:17px;line-height:1;">×</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button onclick="app.saveMarkerCategory('fish')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🐟</span><b style="font-size:12px;">سمكة</b>
         </button>
-        <button type="button" onclick="app.closeSaveLocationPanel()"
-                class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl text-xs">
-            إلغاء
+        <button onclick="app.saveMarkerCategory('dive')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🤿</span><b style="font-size:12px;">غوص</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('swim')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🏊</span><b style="font-size:12px;">سباحة</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('fishing')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🎣</span><b style="font-size:12px;">صيد</b>
         </button>
     </div>
 </div>
@@ -400,7 +356,7 @@
     <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-compass text-amber-400"></i> لوحة التحكم</h3><button onclick="app.closeMenu()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
         <div class="py-3 space-y-2.5 text-sm">
-            <button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>جدول وتقويم الصيد</span></button>
+<button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>جدول وتقويم الصيد</span></button>
             <button onclick="app.openLocationsModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-location-dot text-amber-400 w-5"></i><span>المواضع والمسارات</span></button>
             <button onclick="app.openSafeRoutesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-route text-sky-400 w-5"></i><span>المسارات الآمنة</span></button>
             <button onclick="app.returnToHomePort()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-house-chimney text-green-400 w-5"></i><span>الرجوع إلى المرسى</span></button>
@@ -578,7 +534,7 @@ const app = {
     _audioCtx: null,
 
     ROUTE_PALETTE: ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#f032e6','#469990','#9a6324','#42d4f4','#dcbeff','#000075','#800000'],
-    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal','saveLocationModal'],
+    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal'],
 
     /* ================= التهيئة ================= */
     init() {
@@ -602,14 +558,6 @@ const app = {
         if (v) v.addEventListener('input', () => this.updateVoyageDetails());
         document.querySelectorAll('.modal-overlay').forEach(ov => {
             ov.addEventListener('click', (e) => { if (e.target === ov) this.closeAllModals(); });
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                const saveModal = document.getElementById('saveLocationModal');
-                if (saveModal && !saveModal.classList.contains('hidden')) {
-                    this.closeSaveLocationPanel();
-                }
-            }
         });
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.requestWakeLock(); });
         window.addEventListener('resize', () => this.updatePubgCompass(this.pubgDisplayDeg, false));
@@ -660,7 +608,7 @@ const app = {
         }
 
         const wrapped = ((this.pubgDisplayDeg % 360) + 360) % 360;
-        const pxPerDeg = 24 / 5;
+        const pxPerDeg = 24 / 5; // 4.8px per degree
         const indexOffset = (wrapped + 180) * pxPerDeg + 12;
         const translateX = (win.clientWidth / 2) - indexOffset;
 
@@ -693,43 +641,43 @@ const app = {
         const idx = this.THEMES.indexOf(this.currentTheme);
         this.setTheme(this.THEMES[(idx + 1) % this.THEMES.length], true);
     },
+applyTheme(notify = true) {
+    document.body.classList.remove('theme-night');
+    if (this.currentTheme === 'night') document.body.classList.add('theme-night');
 
-    applyTheme(notify = true) {
-        document.body.classList.remove('theme-night');
-        if (this.currentTheme === 'night') document.body.classList.add('theme-night');
+    const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
+    const toasts = { sea: '🌊 تم تفعيل الثيم البحري', night: '🔴 تم تفعيل الوضع الليلي الملاحي' };
+    const colors = { sea: '#1e3a6e', night: '#1f0808' };
 
-        const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
-        const toasts = { sea: '🌊 تم تفعيل الثيم البحري', night: '🔴 تم تفعيل الوضع الليلي الملاحي' };
-        const colors = { sea: '#1e3a6e', night: '#1f0808' };
+    const badge = document.getElementById('currentThemeBadge');
+    if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
 
-        const badge = document.getElementById('currentThemeBadge');
-        if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
+    // ✅ جديد: تحديث أيقونة زر الثيم في الشاشة الرئيسية
+    const icon = document.getElementById('themeBtnIcon');
+    if (icon) {
+        icon.className = this.currentTheme === 'night'
+            ? 'fa-solid fa-sun text-lg'   // في الوضع الليلي → اضغط للعودة للبحري
+            : 'fa-solid fa-moon text-lg';  // في الوضع البحري → اضغط للوضع الليلي
+    }
 
-        const icon = document.getElementById('themeBtnIcon');
-        if (icon) {
-            icon.className = this.currentTheme === 'night'
-                ? 'fa-solid fa-sun text-lg'
-                : 'fa-solid fa-moon text-lg';
-        }
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    if (themeToggleBtn) {
+        themeToggleBtn.classList.add('circle-active');
+        themeToggleBtn.setAttribute('aria-label', this.currentTheme === 'night'
+            ? 'التبديل إلى الثيم البحري'
+            : 'التبديل إلى الثيم الليلي الملاحي');
+        themeToggleBtn.setAttribute('title', this.currentTheme === 'night'
+            ? 'العودة إلى الثيم البحري'
+            : 'التبديل إلى الثيم الليلي الملاحي');
+    }
 
-        const themeToggleBtn = document.getElementById('themeToggleBtn');
-        if (themeToggleBtn) {
-            themeToggleBtn.classList.add('circle-active');
-            themeToggleBtn.setAttribute('aria-label', this.currentTheme === 'night'
-                ? 'التبديل إلى الثيم البحري'
-                : 'التبديل إلى الثيم الليلي الملاحي');
-            themeToggleBtn.setAttribute('title', this.currentTheme === 'night'
-                ? 'العودة إلى الثيم البحري'
-                : 'التبديل إلى الثيم الليلي الملاحي');
-        }
-
-        const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
-        if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
-        this.updateHeadingLine();
-        this.updateHud();
-        if (notify) this.showToast(toasts[this.currentTheme]);
-    },
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
+    if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
+    this.updateHeadingLine();
+    this.updateHud();
+    if (notify) this.showToast(toasts[this.currentTheme]);
+},
 
     destinationFromBearing(lat, lng, bearingDeg, distanceMeters) {
         const R = 6378137;
@@ -1323,10 +1271,6 @@ const app = {
     iconGlyph(icon) {
         if (icon === '*') return '<span class="text-red-500 font-black">*</span>';
         if (icon === 'txt') return '🏷️';
-        const makiIcons = ['fishing', 'diving', 'reef', 'aquarium', 'harbor', 'ferry', 'lighthouse', 'slipway', 'swimming', 'beach', 'racetrack-boat', 'water', 'seafood'];
-        if (typeof icon === 'string' && icon.startsWith('maki:') && makiIcons.includes(icon.slice(5))) {
-            return `<img src="marine-icons/${icon.slice(5)}.svg" alt="" style="width:20px;height:20px;vertical-align:middle;">`;
-        }
         return this.esc(icon);
     },
 
@@ -1852,103 +1796,33 @@ const app = {
         }
     },
 
-    /* ================= حفظ المواقع (نافذة حوار محسّنة) ================= */
     openSaveLocationPanel() {
-        this.closeAllModals();
-        this._show('saveLocationModal');
-
-        const input = document.getElementById('saveLocationName');
-        const preview = document.getElementById('saveLocationCoordsPreview');
-        const targetLatLng = (this.gpsActive && this.currentUserLatLng)
-            ? this.currentUserLatLng
-            : [this.map.getCenter().lat, this.map.getCenter().lng];
-
-        if (preview) {
-            const latDir = targetLatLng[0] >= 0 ? 'ش' : 'ج';
-            const lngDir = targetLatLng[1] >= 0 ? 'ق' : 'غ';
-            const src = (this.gpsActive && this.currentUserLatLng) ? 'GPS' : 'المركز';
-            preview.textContent = `${Math.abs(targetLatLng[0]).toFixed(5)} ${latDir}، ${Math.abs(targetLatLng[1]).toFixed(5)} ${lngDir} (${src})`;
-        }
-
-        if (input) {
-            input.value = '';
-            input.dataset.emoji = '📍';
-            input.dataset.color = '#1e4587';
-            input.dataset.autoNamed = '0';
-            delete input.dataset.category;
-            setTimeout(() => input.focus(), 80);
-        }
-
-        this.highlightSelectedEmoji(null, 'موقع (📍)');
-        this.selectSaveColor('#1e4587');
+        const panel = document.getElementById('saveLocationPanel');
+        if (!panel) return;
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     },
 
     closeSaveLocationPanel() {
-        this._hide('saveLocationModal');
-        const input = document.getElementById('saveLocationName');
-        if (input) {
-            input.value = '';
-            delete input.dataset.emoji;
-            delete input.dataset.color;
-            delete input.dataset.category;
-            delete input.dataset.autoNamed;
-        }
+        const panel = document.getElementById('saveLocationPanel');
+        if (panel) panel.style.display = 'none';
     },
 
-    highlightSelectedEmoji(emoji, labelText) {
-        document.querySelectorAll('#saveEmojiGrid .emoji-choice-btn').forEach(btn => {
-            const active = !!emoji && btn.dataset.emoji === emoji;
-            btn.classList.toggle('ring-2', active);
-            btn.classList.toggle('ring-amber-300', active);
-            btn.classList.toggle('bg-[#2563eb]', active);
-            btn.classList.toggle('bg-[#1e4587]', !active);
-        });
-        const lbl = document.getElementById('selectedIconLabel');
-        if (lbl && labelText) lbl.textContent = labelText;
-    },
-
-    selectSaveEmoji(emoji, label = '') {
-        const input = document.getElementById('saveLocationName');
-        if (!input) return;
-
-        input.dataset.emoji = emoji;
-        this.highlightSelectedEmoji(emoji, label ? `${label}` : 'رمز مخصص');
-
-        const nextNum = Object.keys(this.customMarkers).length + 1;
-        if (label && (!input.value.trim() || input.dataset.autoNamed === '1')) {
-            input.value = `${label} ${nextNum}`;
-            input.dataset.autoNamed = '1';
-        }
-    },
-
-    selectSaveColor(color) {
-        const input = document.getElementById('saveLocationName');
-        if (input) input.dataset.color = color;
-        document.querySelectorAll('#saveColorPicker .color-choice-btn').forEach(btn => {
-            const active = btn.dataset.color === color;
-            btn.classList.toggle('ring-2', active);
-            btn.classList.toggle('ring-amber-300', active);
-            btn.classList.toggle('scale-110', active);
-        });
-    },
-
-    saveSelectedLocation() {
-        const input = document.getElementById('saveLocationName');
-        const label = input?.value.trim();
-        if (!label) {
-            this.showToast('⚠️ اكتب اسم الموقع أو اختر رمزًا أولاً');
-            input?.focus();
-            return;
-        }
-        const category = input.dataset.category || null;
-        const emoji = input.dataset.emoji || '📍';
-        const color = input.dataset.color || '#1e4587';
-        const targetLatLng = (this.gpsActive && this.currentUserLatLng)
-            ? this.currentUserLatLng
-            : [this.map.getCenter().lat, this.map.getCenter().lng];
-        this.addEditableMarker(targetLatLng, label, emoji, true, color, category);
+    saveMarkerCategory(categoryKey) {
+        const categories = {
+            fish: { icon: '🐟', name: 'سمكة' },
+            dive: { icon: '🤿', name: 'غوص' },
+            swim: { icon: '🏊', name: 'سباحة' },
+            fishing: { icon: '🎣', name: 'صيد' }
+        };
+        const category = categories[categoryKey];
+        if (!category) return;
+        const c = this.map.getCenter();
+        const defaultName = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
+        const label = prompt('اكتب اسم الموقع:', defaultName);
         this.closeSaveLocationPanel();
-        this.showToast(`✅ تم حفظ: ${label}`);
+        if (label === null || !label.trim()) return;
+        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, categoryKey);
+        this.showToast(`${category.icon} تم حفظ: ${label.trim()}`);
     },
 
     markerPopupContent(id, latlng) {
@@ -2104,147 +1978,432 @@ const app = {
         });
     },
 
-    /* ================= دوال إضافية مكتملة ================= */
-    async handleMpFileUpload(event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        try {
-            const name = file.name;
-            const text = await file.text();
-            const ext = name.split('.').pop().toLowerCase();
-            let layer = null;
-            if (ext === 'geojson' || ext === 'json') {
-                const data = JSON.parse(text);
-                layer = L.geoJSON(data, {
-                    style: (feature) => ({
-                        color: getGeoJSONColor(feature.properties),
-                        weight: 2,
-                        opacity: 0.9,
-                        fillOpacity: getFillOpacity(feature.properties)
-                    }),
-                    pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
-                        radius: 5,
-                        color: getGeoJSONColor(feature.properties),
-                        fillOpacity: 0.85
-                    })
-                });
-            } else if (ext === 'osm') {
-                const parser = new DOMParser();
-                const xml = parser.parseFromString(text, 'text/xml');
-                const nodes = {};
-                xml.querySelectorAll('node').forEach(n => {
-                    const id = n.getAttribute('id');
-                    const lat = parseFloat(n.getAttribute('lat'));
-                    const lon = parseFloat(n.getAttribute('lon'));
-                    if (Number.isFinite(lat) && Number.isFinite(lon)) nodes[id] = [lat, lon];
-                });
-                layer = L.layerGroup();
-                xml.querySelectorAll('way').forEach(w => {
-                    const pts = [];
-                    w.querySelectorAll('nd').forEach(nd => {
-                        const ref = nd.getAttribute('ref');
-                        if (nodes[ref]) pts.push(nodes[ref]);
-                    });
-                    if (pts.length > 1) {
-                        const tags = {};
-                        w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
-                        L.polyline(pts, { color: getGeoJSONColor(tags), weight: 3 }).addTo(layer);
-                    }
-                });
-            } else if (ext === 'mp') {
-                layer = L.layerGroup();
-                const lines = text.split(/\r?\n/);
-                let current = [];
-                lines.forEach(line => {
-                    const t = line.trim();
-                    if (!t) return;
-                    if (t.startsWith('[') || t.startsWith(';')) {
-                        if (current.length > 1) {
-                            L.polyline(current, { color: '#a855f7', weight: 3 }).addTo(layer);
-                            current = [];
-                        }
-                        return;
-                    }
-                    const parts = t.split(',').map(Number);
-                    if (parts.length >= 2 && parts.every(Number.isFinite)) current.push([parts[0], parts[1]]);
-                });
-                if (current.length > 1) L.polyline(current, { color: '#a855f7', weight: 3 }).addTo(layer);
-            } else {
-                this.showToast('⚠️ صيغة غير مدعومة');
-                return;
-            }
-
-            if (!layer) { this.showToast('⚠️ تعذر تحليل الملف'); return; }
-
-            this.uploadedMaps[name] = { visible: true, layer, persisted: await this.saveUploadedMapFile(file) };
-            layer.addTo(this.map);
-            this.renderUploadedMaps();
-            this.showToast(`📤 تم رفع: ${name}`);
-            this.closeMpUploadModal();
-        } catch (e) {
-            console.error(e);
-            this.showToast('⚠️ خطأ في معالجة الملف');
-        } finally {
-            if (event.target) event.target.value = '';
-        }
+    async clearSavedUploadedMaps() {
+        const db = await this.openUploadedMapsDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction('maps', 'readwrite');
+            transaction.objectStore('maps').clear();
+            transaction.oncomplete = () => { db.close(); resolve(); };
+            transaction.onerror = () => { db.close(); reject(transaction.error || new Error('تعذر حذف الخرائط المحفوظة')); };
+        });
     },
 
     async restoreUploadedMaps() {
+        const savedMaps = await this.getSavedUploadedMaps();
+        this.restoringUploadedMaps = true;
         try {
-            const items = await this.getSavedUploadedMaps();
-            for (const item of items) {
-                const file = new File([item.blob], item.name, { type: item.type || '' });
-                const evt = { target: { files: [file], value: '' } };
-                const oldShowToast = this.showToast;
-                this.showToast = () => {};
-                await this.handleMpFileUpload(evt);
-                this.showToast = oldShowToast;
+            for (const saved of savedMaps) {
+                let file;
+                if (typeof File === 'function') {
+                    file = new File([saved.blob], saved.name, { type: saved.type || 'application/octet-stream', lastModified: saved.lastModified || Date.now() });
+                } else {
+                    file = saved.blob;
+                    Object.defineProperty(file, 'name', { value: saved.name, configurable: true });
+                }
+                await this.handleMpFileUpload({ target: { files: [file], value: '' } }, false);
+            }
+        } finally {
+            this.restoringUploadedMaps = false;
+        }
+        let savedBase = null;
+        try { savedBase = localStorage.getItem('redsea_basemap'); } catch (e) {}
+        if (savedBase === 'uploaded' && Object.keys(this.uploadedMaps).length) this.switchBaseMap('uploaded');
+    },
+    readFileAsArrayBuffer(file) {
+        if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
+            reader.readAsArrayBuffer(file);
+        });
+    },
+
+    readFileAsText(file, encoding = 'utf-8') {
+        if (encoding === 'utf-8' && file && typeof file.text === 'function') return file.text();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
+            reader.readAsText(file, encoding);
+        });
+    },
+
+    async readMPFileText(file) {
+        const headerBuffer = await this.readFileAsArrayBuffer(file.slice(0, 4096));
+        const headerBytes = new Uint8Array(headerBuffer);
+        let headerProbe = '';
+        for (let i = 0; i < headerBytes.length; i++) headerProbe += String.fromCharCode(headerBytes[i]);
+        const codePage = (headerProbe.match(/^CodePage\s*=\s*(\d+)/im) || [])[1];
+        const encodings = { '65001': 'utf-8', '1256': 'windows-1256', '1252': 'windows-1252', '1251': 'windows-1251', '1250': 'windows-1250', '1254': 'windows-1254' };
+        return this.readFileAsText(file, encodings[codePage] || 'utf-8');
+    },
+    async handleMpFileUpload(event, persist = true) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const name = file.name;
+        const ext = name.toLowerCase().split('.').pop();
+        if (this.uploadedMaps[name] && this.uploadedMaps[name].layer) {
+            if (this.map.hasLayer(this.uploadedMaps[name].layer)) this.map.removeLayer(this.uploadedMaps[name].layer);
+            delete this.uploadedMaps[name];
+        }
+        try {
+            if (ext === 'geojson' || ext === 'json') {
+                const text = await this.readFileAsText(file);
+                const gj = JSON.parse(text);
+                const layer = L.geoJSON(gj, {
+                    style: (feat) => {
+                        const c = getGeoJSONColor(feat.properties);
+                        const type = feat.geometry && feat.geometry.type;
+                        const isPolygon = type === 'Polygon' || type === 'MultiPolygon';
+                        const props = feat.properties || {};
+                        const polygonCode = props.mp_type || props.MP_TYPE || props['seamark:type'] || props.seamark_type || props.type || props.Type;
+                        const fillColor = isPolygon ? (getMPPolygonColor(polygonCode) || '#bde3fa') : c;
+                        return { color: c, fillColor, fillOpacity: getFillOpacity(feat.properties), weight: 2, stroke: !isPolygon };
+                    },
+                    pointToLayer: (feat, latlng) => L.circleMarker(latlng, { radius: 5, color: getGeoJSONColor(feat.properties), fillColor: getGeoJSONColor(feat.properties), fillOpacity: 0.85, weight: 2 })
+                });
+                this.uploadedMaps[name] = { layer, visible: true };
+                layer.addTo(this.map);
+                this.showToast(`✅ ${name}`);
+            } else if (ext === 'osm' || ext === 'xml') {
+                await this.handleOSMFile(file, name);
+            } else if (ext === 'mp' || ext === 'txt') {
+                await this.handleMPFile(file, name);
+            } else if (ext === 'sqlitedb' || ext === 'mbtiles') {
+                this.showToast('⚠️ صيغة MBTiles غير مدعومة بعد');
+                return;
+            } else {
+                this.showToast('⚠️ صيغة غير معروفة');
+                return;
+            }
+            this.renderUploadedMaps();
+            if (persist && this.uploadedMaps[name]) this.saveUploadedMapFile(file);
+            const up = this.uploadedMaps[name];
+            if (persist) {
+                if (up && this.currentBaseMap !== 'uploaded') this.switchBaseMap('uploaded');
+                else this.fitUploadedBounds();
+            } else if (up && this.currentBaseMap !== 'uploaded' && up.layer && this.map.hasLayer(up.layer)) {
+                this.map.removeLayer(up.layer);
             }
         } catch (e) {
-            console.warn('Restore maps failed', e);
+            console.error(e);
+            this.showToast('❌ فشل تحميل الملف');
         }
+        event.target.value = '';
+    },
+
+    async handleOSMFile(file, name) {
+        const text = await this.readFileAsText(file);
+        const doc = new DOMParser().parseFromString(text, 'application/xml');
+        const nodes = {};
+        doc.querySelectorAll('node').forEach(n => {
+            nodes[n.getAttribute('id')] = [parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))];
+        });
+        const group = L.featureGroup();
+        doc.querySelectorAll('way').forEach(w => {
+            const pts = [];
+            w.querySelectorAll('nd').forEach(nd => {
+                const ref = nd.getAttribute('ref');
+                if (nodes[ref]) pts.push(nodes[ref]);
+            });
+            if (pts.length > 1) {
+                const tags = {};
+                w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+                L.polyline(pts, { color: getGeoJSONColor(tags), weight: 2 }).addTo(group);
+            }
+        });
+        doc.querySelectorAll('node').forEach(n => {
+            const tags = {};
+            n.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+            if (Object.keys(tags).length > 0) {
+                const c = getGeoJSONColor(tags);
+                L.circleMarker([parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))], { radius: 4, color: c, fillColor: c, fillOpacity: 0.85 }).addTo(group);
+            }
+        });
+        if (group.getLayers().length === 0) { this.showToast('⚠️ ملف OSM فارغ'); return; }
+        this.uploadedMaps[name] = { layer: group, visible: true };
+        group.addTo(this.map);
+        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
+    },
+
+    createDepthLabelLayer(points, contours, rocks) {
+        const DepthLabelLayer = L.Layer.extend({
+            initialize(items, lines, rockPoints) {
+                this._items = items.map(item => ({ latlng: L.latLng(item.latlng), label: item.label }));
+                this._contours = lines.map(line => {
+                    const index = Math.floor((line.points.length - 1) / 2);
+                    return { first: L.latLng(line.points[index]), second: L.latLng(line.points[index + 1]), label: line.label };
+                });
+                this._rocks = rockPoints.map(point => L.latLng(point));
+                this._bounds = L.latLngBounds([]);
+                this._items.forEach(i => this._bounds.extend(i.latlng));
+                this._contours.forEach(c => { this._bounds.extend(c.first); this._bounds.extend(c.second); });
+                this._rocks.forEach(r => this._bounds.extend(r));
+            },
+            getBounds() { return this._bounds; },
+            onAdd(map) {
+                this._map = map;
+                this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated depth-label-canvas');
+                this._canvas.style.position = 'absolute';
+                this._canvas.style.pointerEvents = 'none';
+                map.getPanes().overlayPane.appendChild(this._canvas);
+                map.on('moveend zoomend resize', this._redraw, this);
+                this._redraw();
+            },
+            onRemove(map) {
+                map.off('moveend zoomend resize', this._redraw, this);
+                L.DomUtil.remove(this._canvas);
+                this._canvas = null;
+            },
+            _redraw() {
+                if (!this._canvas || !this._map) return;
+                const map = this._map;
+                const mapSize = map.getSize();
+                const padX = Math.round(mapSize.x * 0.25), padY = Math.round(mapSize.y * 0.25);
+                const size = L.point(mapSize.x + 2 * padX, mapSize.y + 2 * padY);
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                const canvas = this._canvas;
+                canvas.width = Math.round(size.x * ratio);
+                canvas.height = Math.round(size.y * ratio);
+                canvas.style.width = `${size.x}px`;
+                canvas.style.height = `${size.y}px`;
+                const topLeft = map.containerPointToLayerPoint([-padX, -padY]);
+                L.DomUtil.setPosition(canvas, topLeft);
+                const context = canvas.getContext('2d');
+                context.setTransform(ratio, 0, 0, ratio, 0, 0);
+                context.clearRect(0, 0, size.x, size.y);
+                const bounds = map.getBounds().pad(0.3);
+
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                const scaleStart = map.containerPointToLatLng([0, mapSize.y / 2]);
+                const scaleEnd = map.containerPointToLatLng([70, mapSize.y / 2]);
+                const scaleMeters = map.distance(scaleStart, scaleEnd);
+                const scalePower = Math.pow(10, Math.floor(Math.log10(scaleMeters)));
+                const scaleFactor = scaleMeters / scalePower;
+                const displayedScale = (scaleFactor >= 5 ? 5 : (scaleFactor >= 2 ? 2 : 1)) * scalePower;
+                if (displayedScale <= 500) {
+                    context.font = '900 32px Arial, sans-serif';
+                    context.fillStyle = '#dc2626';
+                    for (const rock of this._rocks) {
+                        if (!bounds.contains(rock)) continue;
+                        const point = map.latLngToLayerPoint(rock);
+                        const x = point.x - topLeft.x;
+                        const y = point.y - topLeft.y;
+                        context.fillText('*', x, y);
+                    }
+                }
+
+                if (map.getZoom() < 13) return;
+                context.lineWidth = 1.5;
+                context.strokeStyle = 'rgba(255,255,255,0.95)';
+                context.fillStyle = '#0f172a';
+                context.font = '100 10px "Roboto Condensed", Cairo, sans-serif';
+                for (const item of this._items) {
+                    if (!bounds.contains(item.latlng)) continue;
+                    const point = map.latLngToLayerPoint(item.latlng);
+                    const x = point.x - topLeft.x;
+                    const y = point.y - topLeft.y;
+                    context.strokeText(item.label, x, y);
+                    context.fillText(item.label, x, y);
+                }
+
+                context.font = '400 8px "Roboto Condensed", Cairo, sans-serif';
+                context.fillStyle = '#49515b';
+                for (const contour of this._contours) {
+                    const first = map.latLngToLayerPoint(contour.first);
+                    const second = map.latLngToLayerPoint(contour.second);
+                    const centerLatLng = L.latLng((contour.first.lat + contour.second.lat) / 2, (contour.first.lng + contour.second.lng) / 2);
+                    if (!bounds.contains(centerLatLng)) continue;
+                    let angle = Math.atan2(second.y - first.y, second.x - first.x);
+                    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+                    const x = (first.x + second.x) / 2 - topLeft.x;
+                    const y = (first.y + second.y) / 2 - topLeft.y;
+                    context.save();
+                    context.translate(x, y);
+                    context.rotate(angle);
+                    context.strokeText(contour.label, 0, 0);
+                    context.fillText(contour.label, 0, 0);
+                    context.restore();
+                }
+            }
+        });
+        return new DepthLabelLayer(points, contours, rocks);
+    },
+    async handleMPFile(file, name) {
+        let text = await this.readMPFileText(file);
+        const group = L.featureGroup();
+        const records = [];
+        const depthLabelPoints = [];
+        const depthContourLabels = [];
+        const rockPoints = [];
+        let current = null;
+        const finishRecord = () => {
+            if (!current) return;
+            const dataKeys = Object.keys(current.fields)
+                .filter(key => /^Data\d+$/i.test(key))
+                .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+            const data = dataKeys.length ? current.fields[dataKeys[0]] : '';
+            const coordinates = [...data.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)]
+                .map(match => [Number(match[1]), Number(match[2])])
+                .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
+            if (coordinates.length) records.push({ ...current, coordinates });
+            current = null;
+        };
+
+        const mpLines = function* (source) {
+            let start = 0;
+            while (start <= source.length) {
+                const end = source.indexOf('\n', start);
+                yield source.slice(start, end < 0 ? source.length : end).replace(/\r$/, '');
+                start = end < 0 ? source.length + 1 : end + 1;
+            }
+        };
+        for (const rawLine of mpLines(text.replace(/^\uFEFF/, ''))) {
+            const line = rawLine.trim();
+            const section = line.match(/^\[(POI|POLYLINE|POLYGON)\]$/i);
+            if (section) {
+                finishRecord();
+                current = { kind: section[1].toUpperCase(), fields: {} };
+                continue;
+            }
+            if (/^\[END\]$/i.test(line)) {
+                finishRecord();
+                continue;
+            }
+            if (!current) continue;
+            const separator = line.indexOf('=');
+            if (separator > 0) {
+                const key = line.slice(0, separator).trim();
+                if (/^(Type|Label|Data\d+)$/i.test(key)) current.fields[key] = line.slice(separator + 1).trim();
+            }
+        }
+        finishRecord();
+
+        if (!records.length) {
+            for (const line of mpLines(text)) {
+                const match = line.match(/^\[([^\]]+)\]\s*$/);
+                if (!match) continue;
+                const parts = match[1].split(',').map(part => part.trim());
+                const code = parts[0] || '';
+                if (!code || !/^[GNLWBTC]/i.test(code) || parts[1] !== '1') continue;
+                let lat = Number(parts[2]);
+                let lng = Number(parts[3]);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                    const packed = parts[2] || '';
+                    if (packed.length >= 15) { lat = Number(packed.slice(0, 7)); lng = Number(packed.slice(7, 15)); }
+                }
+                if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    records.push({ kind: 'POI', fields: { Label: code, Type: '' }, coordinates: [[lat, lng]] });
+                }
+            }
+        }
+
+        text = '';
+
+        records.forEach(record => {
+            const { kind, fields, coordinates } = record;
+            const color = getSeamarkColor(fields.Type) || '#fbbf24';
+            if (kind === 'POI' || coordinates.length === 1) {
+                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
+                if (typeCode && ['0x6200', '0x10500'].includes(typeCode[0]) && fields.Label) {
+                    depthLabelPoints.push({ latlng: coordinates[0], label: fields.Label });
+                } else if (typeCode && typeCode[0] === '0x1040a') {
+                    rockPoints.push(coordinates[0]);
+                } else {
+                    L.circleMarker(coordinates[0], { radius: 5, color, fillColor: color, fillOpacity: 0.9, weight: 2 }).addTo(group);
+                }
+            } else if (kind === 'POLYGON' && coordinates.length >= 3) {
+                const polygonColor = getMPPolygonColor(fields.Type) || '#bde3fa';
+                L.polygon(coordinates, { color: polygonColor, fillColor: polygonColor, fillOpacity: 0.5, stroke: false }).addTo(group);
+            } else if (kind === 'POLYLINE' && coordinates.length >= 2) {
+                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
+                const isDepthContour = typeCode && typeCode[0] === '0x10301';
+                if (isDepthContour && fields.Label) depthContourLabels.push({ points: coordinates, label: fields.Label });
+                L.polyline(coordinates, { color: isDepthContour ? '#7a7f87' : color, weight: isDepthContour ? 1 : 2, opacity: isDepthContour ? 0.85 : 1 }).addTo(group);
+            }
+        });
+        if (depthLabelPoints.length || depthContourLabels.length || rockPoints.length) group.addLayer(this.createDepthLabelLayer(depthLabelPoints, depthContourLabels, rockPoints));
+        if (group.getLayers().length === 0) { this.showToast('⚠️ لم يتم العثور على بيانات MP قابلة للعرض'); return; }
+        this.uploadedMaps[name] = { layer: group, visible: true };
+        group.addTo(this.map);
+        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
     },
 
     exportToMP() {
-        const lines = [];
-        lines.push('[RedSea Export]');
-        Object.values(this.customMarkers).forEach(m => {
-            const ll = m.marker.getLatLng();
-            lines.push(`${ll.lat},${ll.lng} ${m.label || ''}`);
+        const lines = [
+            '[IMG ID]', 'CodePage=65001', 'ID=20261201', 'Name=RedSea', 'Preprocess=F', 'TreSize=511', 'RgnLimit=1024',
+            '[END-IMG ID]', ''
+        ];
+        const safeText = value => String(value || '').replace(/[\r\n\[\]]/g, ' ').trim().slice(0, 80);
+        const coords = points => points.map(point => `(${Number(point[0]).toFixed(7)},${Number(point[1]).toFixed(7)})`).join(',');
+
+        Object.values(this.customMarkers).forEach(marker => {
+            const ll = marker.marker.getLatLng();
+            lines.push('[POI]', 'Type=0x2f00', `Label=${safeText(marker.label)}`, `Data0=(${ll.lat.toFixed(7)},${ll.lng.toFixed(7)})`, '[END]', '');
         });
-        Object.values(this.savedRoutes).forEach(r => {
-            const pts = this.normalizeRoute(r).points;
-            if (pts && pts.length) {
-                lines.push('');
-                pts.forEach(p => lines.push(`${p[0]},${p[1]}`));
-            }
+        Object.entries(this.savedRoutes).forEach(([name, route]) => {
+            const points = this.normalizeRoute(route).points;
+            if (points.length < 2) return;
+            lines.push('[POLYLINE]', 'Type=0x06', `Label=${safeText(name)}`, `Data0=${coords(points)}`, '[END]', '');
         });
-        const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = `redsea-${Date.now()}.mp`;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        this.showToast('📥 تم التصدير');
+        a.href = url;
+        a.download = `redsea_${Date.now()}.mp`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        this.showToast('📥 تم تصدير ملف Polish MP');
     },
-
     clearMpMapData() {
-        if (!confirm('⚠️ حذف كل خرائط MP المرفوعة والبيانات الناتجة عنها؟')) return;
-        const names = Object.keys(this.uploadedMaps);
-        Object.values(this.uploadedMaps).forEach(m => {
+        if (!confirm('حذف جميع البيانات (العلامات، المسارات، الأثر، الرحلة، الخرائط المرفوعة)؟')) return;
+        Object.keys(this.customMarkers).forEach(id => this.deleteMarker(id));
+        Object.keys(this.savedRoutes).forEach(n => {
+            if (this.savedRouteLayers[n]) {
+                this.measureLayerGroup.removeLayer(this.savedRouteLayers[n]);
+                delete this.savedRouteLayers[n];
+            }
+        });
+        this.savedRoutes = {};
+        Object.keys(this.uploadedMaps).forEach(n => {
+            const m = this.uploadedMaps[n];
             if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
         });
         this.uploadedMaps = {};
-        names.forEach(name => this.deleteSavedUploadedMap(name).catch(e => console.warn('Delete saved map:', e)));
-        this.renderUploadedMaps();
+        this.clearSavedUploadedMaps().catch(e => console.warn('Clear saved maps:', e));
+        try {
+            localStorage.removeItem('redsea_markers');
+            localStorage.removeItem('redsea_routes');
+            localStorage.removeItem('redsea_track');
+            localStorage.setItem('redsea_seeded', '1');
+        } catch (e) {}
+        if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
+        this.trackPoints = [];
+        if (this.sailRoute || this.activeVoyage) this.stopSail();
+        this.closeMpUploadModal();
         this.ensureUploadedModeValid();
         this.showToast('🗑️ تم حذف كل البيانات');
+    },
+
+    /* ================= حماية الزرع ================= */
+    ensureSeededFlag() {
+        try {
+            if (Object.keys(this.customMarkers).length > 0 && !localStorage.getItem('redsea_seeded')) {
+                localStorage.setItem('redsea_seeded', '1');
+            }
+        } catch (e) {}
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => app.init());
+document.addEventListener('DOMContentLoaded', () => {
+    app.init();
+    setTimeout(() => app.ensureSeededFlag(), 300);
+});
 </script>
-
 </body>
 </html>
-```[cite: 2, 3, 4, 5]
