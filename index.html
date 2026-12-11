@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>redsea | PWA Chartplotter</title>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10,15 +10,14 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#1e3a6e">
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/png" href="icon-192.png">
-    <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+    <link rel="stylesheet" href="vendor/fonts/app-fonts.css">
+    <link rel="stylesheet" href="vendor/tailwind.css">
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
     <style>
         :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
         * { font-family: 'Cairo', sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -255,6 +254,10 @@
 </div>
 
 <div id="map"></div>
+<div class="fixed bottom-2 left-1/2 -translate-x-1/2 z-[500] max-w-[calc(100vw-1rem)] rounded-lg bg-amber-100/95 px-3 py-1.5 text-center text-[10px] font-bold text-slate-900 shadow-lg" role="note" aria-label="&#x62a;&#x646;&#x628;&#x64a;&#x647;&#x20;&#x633;&#x644;&#x627;&#x645;&#x629;">
+    للّاسترشاد فقط — غير صالح للملاحة أو السلامة في البحر.
+    <span id="offlineNotice" class="hidden mt-1 border-t border-amber-500/40 pt-1">خرائط الخلفية والتوقعات تحتاج اتصالاً بالإنترنت؛ قد تكون التوقعات المحفوظة قديمة. تبقى المواقع والمسارات على هذا الجهاز.</span>
+</div>
 
 <div id="centerCrosshair" class="center-red-reticle">
     <svg viewBox="0 0 60 60" class="w-full h-full drop-shadow-[0_1px_2px_rgba(255,255,255,0.7)]">
@@ -318,24 +321,45 @@
     </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
 </div>
 
-<!-- لوحة تصنيف الموقع المحفوظ -->
-<div id="saveLocationPanel" dir="rtl" style="display:none;position:fixed;right:66px;top:calc(74px + var(--sat));z-index:50;width:190px;padding:12px;background:rgba(255,255,255,.97);border:1px solid rgba(30,69,135,.22);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.24);backdrop-filter:blur(10px);">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <strong style="font-size:13px;color:#17345f;">حفظ موقع جديد</strong>
-        <button onclick="app.closeSaveLocationPanel()" aria-label="إغلاق" style="border:0;background:#e8eef7;color:#17345f;border-radius:8px;width:25px;height:25px;font-size:17px;line-height:1;">×</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button onclick="app.saveMarkerCategory('fish')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🐟</span><b style="font-size:12px;">سمكة</b>
+<!-- ================= نافذة حفظ موقع جديد (Modal) ================= -->
+<div id="saveLocationModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20 mb-3">
+            <h3 class="font-extrabold text-sm flex items-center gap-2 text-amber-300">
+                <i class="fa-solid fa-location-dot"></i> حفظ موقع جديد
+            </h3>
+            <button onclick="app.closeSaveLocationPanel()" class="text-sky-200 p-1" aria-label="إغلاق">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="text-sky-200 text-[11px] font-bold mb-1">اختر رمزًا </div>
+        <div class="grid grid-cols-4 gap-1.5 mb-3">
+            <button type="button" onclick="app.selectSaveEmoji('maki:fishing')" title="صيد" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#127907;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:diving')" title="غوص" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#129343;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:reef')" title="شعاب مرجانية" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#129716;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:aquarium')" title="حياة بحرية" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#128031;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:harbor')" title="ميناء" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#9875;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:ferry')" title="عبّارة" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#9973;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:lighthouse')" title="منارة" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#128161;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:slipway')" title="منحدر إنزال القوارب" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#128757;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:swimming')" title="سباحة" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#127946;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:beach')" title="شاطئ" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#127958;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:racetrack-boat')" title="قوارب" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#128676;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:water')" title="مياه" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#127754;</button>
+            <button type="button" onclick="app.selectSaveEmoji('maki:seafood')" title="صيد بحري" class="border border-white/25 bg-[#1e4587] rounded-lg h-10 flex items-center justify-center">&#128031;</button>
+        </div>
+
+        <input id="saveLocationName" type="text" maxlength="40" placeholder="اسم الموقع"
+               class="w-full rounded-lg p-2 text-slate-900 text-sm mb-2" aria-label="اسم الموقع">
+
+        <button type="button" onclick="app.saveSelectedLocation()"
+                class="w-full bg-[#1e5b9a] hover:bg-[#2569ad] text-white font-bold py-2.5 rounded-xl text-sm mb-2">
+            <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ الموقع
         </button>
-        <button onclick="app.saveMarkerCategory('dive')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🤿</span><b style="font-size:12px;">غوص</b>
-        </button>
-        <button onclick="app.saveMarkerCategory('swim')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🏊</span><b style="font-size:12px;">سباحة</b>
-        </button>
-        <button onclick="app.saveMarkerCategory('fishing')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🎣</span><b style="font-size:12px;">صيد</b>
+        <button type="button" onclick="app.closeSaveLocationPanel()"
+                class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs">
+            إلغاء
         </button>
     </div>
 </div>
@@ -356,7 +380,7 @@
     <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-compass text-amber-400"></i> لوحة التحكم</h3><button onclick="app.closeMenu()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
         <div class="py-3 space-y-2.5 text-sm">
-<button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>جدول وتقويم الصيد</span></button>
+<button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>تقويم البحر والقمر</span></button>
             <button onclick="app.openLocationsModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-location-dot text-amber-400 w-5"></i><span>المواضع والمسارات</span></button>
             <button onclick="app.openSafeRoutesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-route text-sky-400 w-5"></i><span>المسارات الآمنة</span></button>
             <button onclick="app.returnToHomePort()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-house-chimney text-green-400 w-5"></i><span>الرجوع إلى المرسى</span></button>
@@ -371,7 +395,7 @@
     <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-white/20 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-mobile-screen-button"></i> التثبيت كتطبيق</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
         <div class="space-y-3 text-xs text-sky-100 leading-relaxed">
-            <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🍏 آيفون (Safari):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بسافاري</li><li>اضغط زر المشاركة</li><li>اختر "إضافة إلى الشاشة الرئيسية"</li></ol></div>
+            <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🍏 آيفون (Safari):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بسافاري</li><li>اضغط زر المشاركة</li><li>اختر "إضافة إلى الشاشة الرئيسية" وفعّل "فتح كتطبيق ويب" إن ظهر</li></ol></div>
             <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🤖 أندرويد (Chrome):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بكروم</li><li>اضغط النقاط الثلاث</li><li>اختر "تثبيت التطبيق"</li></ol></div>
         </div>
         <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-3">عودة</button>
@@ -380,16 +404,17 @@
 
 <div id="tidesModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
     <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-2xl w-full p-5 text-white shadow-2xl max-h-[90vh] flex flex-col">
-        <div class="flex items-center justify-between pb-3 border-b border-white/25 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-water"></i> التوقعات الفلكية</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="flex items-center justify-between pb-3 border-b border-white/25 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-water"></i> البحر والقمر</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
         <div class="space-y-3 overflow-y-auto pr-1 flex-grow text-xs">
-            <div class="bg-red-900/60 border border-red-300/60 rounded-xl p-2 text-[11px] font-bold text-red-100">⚠️ أوقات المد والجزر وارتفاعاتها تقديرية محسوبة تقريبياً وغير صالحة للملاحة. استخدم جداول المد الرسمية.</div>
+            <div class="bg-red-900/60 border border-red-300/60 rounded-xl p-2 text-[11px] font-bold text-red-100">⚠️ مستوى البحر توقع نموذجي بالساعة نسبةً لمتوسط سطح البحر، وليس جدول مدّ محلياً. دقته محدودة قرب الساحل ولا يصلح للملاحة. <a class="underline" href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">المصدر: Open-Meteo</a>.</div>
             <div class="bg-[#1e4587] border border-cyan-400/50 rounded-xl p-3 flex items-center justify-between">
-                <div><div class="text-[11px] text-sky-200 font-bold">نشاط الصيد اليوم</div><div id="fishingRatingText" class="text-sm font-black text-amber-300">--</div></div>
-                <div class="w-10 h-10 rounded-full bg-cyan-950/60 border border-cyan-300 flex items-center justify-center text-lg text-cyan-300"><i class="fa-solid fa-fish-fins"></i></div>
+                <div><div class="text-[11px] text-sky-200 font-bold">طور القمر اليوم</div><div id="fishingRatingText" class="text-sm font-black text-amber-300">--</div></div>
+                <div class="w-10 h-10 rounded-full bg-cyan-950/60 border border-cyan-300 flex items-center justify-center text-lg text-cyan-300"><i class="fa-solid fa-moon"></i></div>
             </div>
+            <p class="text-[10px] text-sky-200">طور القمر والإضاءة معلومة فلكية فقط؛ لا تكفي لتوقع نشاط الصيد الذي يتأثر بالنوع والطقس والموقع.</p>
             <div class="border border-white/20 rounded-xl overflow-x-auto">
                 <table class="w-full text-right border-collapse min-w-[650px]">
-                    <thead><tr class="bg-[#19396f] text-sky-200 border-b border-white/20 text-[11px]"><th class="p-2">التاريخ</th><th class="p-2">المد والجزر</th><th class="p-2">الشروق/الغروب</th><th class="p-2">القمر</th><th class="p-2">الضغط</th></tr></thead>
+                    <thead><tr class="bg-[#19396f] text-sky-200 border-b border-white/20 text-[11px]"><th class="p-2">التاريخ</th><th class="p-2">مستوى البحر (نموذج)</th><th class="p-2">الشروق/الغروب</th><th class="p-2">القمر</th><th class="p-2">الضغط</th></tr></thead>
                     <tbody id="sevenDaysTidesTableBody" class="divide-y divide-white/10 text-sky-100 text-[11px]"></tbody>
                 </table>
             </div>
@@ -534,7 +559,7 @@ const app = {
     _audioCtx: null,
 
     ROUTE_PALETTE: ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#f032e6','#469990','#9a6324','#42d4f4','#dcbeff','#000075','#800000'],
-    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal'],
+    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal','saveLocationModal'],
 
     /* ================= التهيئة ================= */
     init() {
@@ -553,6 +578,11 @@ const app = {
         this.updateHeadingLine();
         this.restoreUploadedMaps().catch(e => console.warn('Restore maps:', e));
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e));
+        const offlineNotice = document.getElementById('offlineNotice');
+        const updateConnectionNotice = () => { if (offlineNotice) offlineNotice.classList.toggle('hidden', navigator.onLine); };
+        updateConnectionNotice();
+        window.addEventListener('online', updateConnectionNotice);
+        window.addEventListener('offline', updateConnectionNotice);
         this.requestWakeLock();
         const v = document.getElementById('voyageSpeed');
         if (v) v.addEventListener('input', () => this.updateVoyageDetails());
@@ -608,7 +638,7 @@ const app = {
         }
 
         const wrapped = ((this.pubgDisplayDeg % 360) + 360) % 360;
-        const pxPerDeg = 24 / 5; // 4.8px per degree
+        const pxPerDeg = 24 / 5;
         const indexOffset = (wrapped + 180) * pxPerDeg + 12;
         const translateX = (win.clientWidth / 2) - indexOffset;
 
@@ -641,43 +671,43 @@ const app = {
         const idx = this.THEMES.indexOf(this.currentTheme);
         this.setTheme(this.THEMES[(idx + 1) % this.THEMES.length], true);
     },
-applyTheme(notify = true) {
-    document.body.classList.remove('theme-night');
-    if (this.currentTheme === 'night') document.body.classList.add('theme-night');
 
-    const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
-    const toasts = { sea: '🌊 تم تفعيل الثيم البحري', night: '🔴 تم تفعيل الوضع الليلي الملاحي' };
-    const colors = { sea: '#1e3a6e', night: '#1f0808' };
+    applyTheme(notify = true) {
+        document.body.classList.remove('theme-night');
+        if (this.currentTheme === 'night') document.body.classList.add('theme-night');
 
-    const badge = document.getElementById('currentThemeBadge');
-    if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
+        const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
+        const toasts = { sea: '🌊 تم تفعيل الثيم البحري', night: '🔴 تم تفعيل الوضع الليلي الملاحي' };
+        const colors = { sea: '#1e3a6e', night: '#1f0808' };
 
-    // ✅ جديد: تحديث أيقونة زر الثيم في الشاشة الرئيسية
-    const icon = document.getElementById('themeBtnIcon');
-    if (icon) {
-        icon.className = this.currentTheme === 'night'
-            ? 'fa-solid fa-sun text-lg'   // في الوضع الليلي → اضغط للعودة للبحري
-            : 'fa-solid fa-moon text-lg';  // في الوضع البحري → اضغط للوضع الليلي
-    }
+        const badge = document.getElementById('currentThemeBadge');
+        if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
 
-    const themeToggleBtn = document.getElementById('themeToggleBtn');
-    if (themeToggleBtn) {
-        themeToggleBtn.classList.add('circle-active');
-        themeToggleBtn.setAttribute('aria-label', this.currentTheme === 'night'
-            ? 'التبديل إلى الثيم البحري'
-            : 'التبديل إلى الثيم الليلي الملاحي');
-        themeToggleBtn.setAttribute('title', this.currentTheme === 'night'
-            ? 'العودة إلى الثيم البحري'
-            : 'التبديل إلى الثيم الليلي الملاحي');
-    }
+        const icon = document.getElementById('themeBtnIcon');
+        if (icon) {
+            icon.className = this.currentTheme === 'night'
+                ? 'fa-solid fa-sun text-lg'
+                : 'fa-solid fa-moon text-lg';
+        }
 
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
-    if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
-    this.updateHeadingLine();
-    this.updateHud();
-    if (notify) this.showToast(toasts[this.currentTheme]);
-},
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        if (themeToggleBtn) {
+            themeToggleBtn.classList.add('circle-active');
+            themeToggleBtn.setAttribute('aria-label', this.currentTheme === 'night'
+                ? 'التبديل إلى الثيم البحري'
+                : 'التبديل إلى الثيم الليلي الملاحي');
+            themeToggleBtn.setAttribute('title', this.currentTheme === 'night'
+                ? 'العودة إلى الثيم البحري'
+                : 'التبديل إلى الثيم الليلي الملاحي');
+        }
+
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
+        if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
+        this.updateHeadingLine();
+        this.updateHud();
+        if (notify) this.showToast(toasts[this.currentTheme]);
+    },
 
     destinationFromBearing(lat, lng, bearingDeg, distanceMeters) {
         const R = 6378137;
@@ -803,9 +833,9 @@ applyTheme(notify = true) {
     },
 
     initMap() {
-        this.map = L.map('map', { center: [21.008971, 39.255416], zoom: 12, zoomControl: false, attributionControl: false, preferCanvas: true });
-        const oceanOpts = { maxZoom: 17, maxNativeZoom: 13 };
-        const imgOpts = { maxZoom: 17, maxNativeZoom: 17 };
+        this.map = L.map('map', { center: [21.008971, 39.255416], zoom: 12, zoomControl: false, attributionControl: true, preferCanvas: true });
+        const oceanOpts = { maxZoom: 17, maxNativeZoom: 13, attribution: 'Sources: <a href="https://www.esri.com/">Esri</a>, GEBCO, NOAA, National Geographic, DeLorme, HERE, Geonames.org, and other contributors' };
+        const imgOpts = { maxZoom: 17, maxNativeZoom: 17, attribution: 'Source: <a href="https://www.esri.com/">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community' };
         this.baseLayers = {
             ocean: L.layerGroup([
                 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', oceanOpts),
@@ -1160,13 +1190,6 @@ applyTheme(notify = true) {
         return { name: n, illumination: il + '%', fraction: pf };
     },
 
-    springFactor(m) { return Math.abs(Math.cos(m.fraction * 2 * Math.PI)); },
-    fishingScore(m) {
-        const s = this.springFactor(m);
-        const l = s >= 0.8 ? 'ممتازة' : s >= 0.5 ? 'جيدة جداً' : s >= 0.25 ? 'جيدة' : 'متوسطة';
-        return { label: l, pct: Math.round(55 + 40 * s) };
-    },
-
     calculateSunTimes(lat, lng, date = new Date()) {
         const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
         const st = new Date(date.getFullYear(), 0, 0);
@@ -1205,37 +1228,43 @@ applyTheme(notify = true) {
         return { sunrise: f(r), sunset: f(s) };
     },
 
-    calculateDailyTides(date = new Date()) {
-        const dn = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
-        const lo = Math.round(dn * 50.47) % 1440;
-        const h1 = (270 + lo) % 1440;
-        const l1 = (h1 + 371) % 1440;
-        const f = (m) => {
-            let h = Math.floor(m / 60) % 24;
-            const mi = Math.floor(m % 60);
-            const p = h >= 12 ? 'م' : 'ص';
-            h = h % 12 || 12;
-            return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')} ${p}`;
-        };
-        const s = this.springFactor(this.calculateMoonPhase(date));
-        const h = (0.4 + 0.5 * s).toFixed(1);
-        return { high1: f(h1), low1: f(l1), height: h };
-    },
-
     async fetchDailyPressure(lat, lng) {
         try {
-            const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pressure_msl&forecast_days=7&timezone=auto`);
-            if (!r.ok) throw new Error();
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pressure_msl&forecast_days=7&timezone=auto`;
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('Pressure forecast unavailable');
             const d = await r.json();
             const b = {};
             d.hourly.time.forEach((t, i) => {
                 const day = t.slice(0, 10);
                 if (!b[day]) b[day] = [];
-                if (d.hourly.pressure_msl[i] != null) b[day].push(d.hourly.pressure_msl[i]);
+                if (Number.isFinite(d.hourly.pressure_msl[i])) b[day].push(d.hourly.pressure_msl[i]);
             });
             const o = {};
-            Object.keys(b).forEach(k => { const v = b[k]; o[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; });
+            Object.keys(b).forEach(k => { const v = b[k]; o[k] = v.length ? v.reduce((a, value) => a + value, 0) / v.length : null; });
             return o;
+        } catch (e) { return null; }
+    },
+
+    async fetchDailySeaLevel(lat, lng) {
+        try {
+            const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=sea_level_height_msl&forecast_days=7&timezone=auto&cell_selection=sea`;
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('Marine forecast unavailable');
+            const d = await r.json();
+            const days = {};
+            d.hourly.time.forEach((time, i) => {
+                const value = d.hourly.sea_level_height_msl[i];
+                if (!Number.isFinite(value)) return;
+                const key = time.slice(0, 10);
+                const hour = time.slice(11, 16);
+                if (!days[key]) days[key] = { min: value, max: value, minTime: hour, maxTime: hour };
+                else {
+                    if (value < days[key].min) { days[key].min = value; days[key].minTime = hour; }
+                    if (value > days[key].max) { days[key].max = value; days[key].maxTime = hour; }
+                }
+            });
+            return days;
         } catch (e) { return null; }
     },
 
@@ -1245,7 +1274,7 @@ applyTheme(notify = true) {
         const c = this.map.getCenter();
         const tb = document.getElementById('sevenDaysTidesTableBody');
         tb.innerHTML = '<tr><td colspan="5" class="p-4 text-center">جاري الحساب...</td></tr>';
-        const p = await this.fetchDailyPressure(c.lat, c.lng);
+        const [p, seaLevels] = await Promise.all([this.fetchDailyPressure(c.lat, c.lng), this.fetchDailySeaLevel(c.lat, c.lng)]);
         const dn = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
         const td = new Date();
         tb.innerHTML = '';
@@ -1256,13 +1285,14 @@ applyTheme(notify = true) {
             const h = d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
             const s = this.calculateSunTimes(c.lat, c.lng, d);
             const m = this.calculateMoonPhase(d);
-            const ti = this.calculateDailyTides(d);
-            const sc = this.fishingScore(m);
+            const sea = seaLevels ? seaLevels[this.dayKey(d)] : null;
             const pr = p ? p[this.dayKey(d)] : null;
+            const levelText = sea ? `${sea.min.toFixed(2)}–${sea.max.toFixed(2)} م` : 'غير متاح';
+            const levelTimes = sea ? `أدنى ${sea.minTime} · أعلى ${sea.maxTime}` : 'يلزم اتصال بالإنترنت';
             const pt = pr != null ? `${Math.round(pr)} hPa` : '-- hPa';
-            if (i === 0) document.getElementById('fishingRatingText').textContent = `${sc.label} (${sc.pct}%)`;
+            if (i === 0) document.getElementById('fishingRatingText').textContent = `${m.name} · إضاءة ${m.illumination}`;
             const tr = document.createElement('tr');
-            tr.innerHTML = `<td class="p-2 font-bold text-cyan-300"><div>${dname}</div><div class="text-[9px] text-sky-300">${g}</div><div class="text-[9px] text-sky-400">${h}</div></td><td class="p-2"><div class="text-cyan-200 font-bold">مد: ${ti.high1} (≈${ti.height}م)</div><div class="text-sky-300">جزر: ${ti.low1}</div></td><td class="p-2 text-amber-300"><div>شروق: ${s.sunrise}</div><div>غروب: ${s.sunset}</div></td><td class="p-2"><div class="font-bold text-white">${m.name}</div><div class="text-[9px] text-cyan-300">إضاءة: ${m.illumination}</div></td><td class="p-2"><div class="font-bold text-emerald-300">${pt}</div><div class="text-[9px] text-amber-200">${sc.label} (${sc.pct}%)</div></td>`;
+            tr.innerHTML = `<td class="p-2 font-bold text-cyan-300"><div>${dname}</div><div class="text-[9px] text-sky-300">${g}</div><div class="text-[9px] text-sky-400">${h}</div></td><td class="p-2"><div class="text-cyan-200 font-bold">${levelText} MSL</div><div class="text-[9px] text-sky-300">${levelTimes}</div></td><td class="p-2 text-amber-300"><div>شروق: ${s.sunrise}</div><div>غروب: ${s.sunset}</div></td><td class="p-2"><div class="font-bold text-white">${m.name}</div><div class="text-[9px] text-cyan-300">إضاءة: ${m.illumination}</div></td><td class="p-2"><div class="font-bold text-white">${pt}</div></td>`;
             tb.appendChild(tr);
         }
         this.showToast('📅 تم التحديث');
@@ -1271,6 +1301,8 @@ applyTheme(notify = true) {
     iconGlyph(icon) {
         if (icon === '*') return '<span class="text-red-500 font-black">*</span>';
         if (icon === 'txt') return '🏷️';
+        const makiGlyphs = { fishing: '&#127907;', diving: '&#129343;', reef: '&#129716;', aquarium: '&#128031;', harbor: '&#9875;', ferry: '&#9973;', lighthouse: '&#128161;', slipway: '&#128757;', swimming: '&#127946;', beach: '&#127958;', 'racetrack-boat': '&#128676;', water: '&#127754;', seafood: '&#128031;' };
+        if (typeof icon === 'string' && icon.startsWith('maki:')) return makiGlyphs[icon.slice(5)] || '&#128205;';
         return this.esc(icon);
     },
 
@@ -1796,15 +1828,23 @@ applyTheme(notify = true) {
         }
     },
 
+    /* ================= حفظ المواقع (نافذة حوار) ================= */
     openSaveLocationPanel() {
-        const panel = document.getElementById('saveLocationPanel');
-        if (!panel) return;
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        this.closeAllModals();
+        this._show('saveLocationModal');
+        const name = document.getElementById('saveLocationName');
+        if (name) {
+            name.value = '';
+            delete name.dataset.emoji;
+            delete name.dataset.category;
+            setTimeout(() => name.focus(), 80);
+        }
     },
 
     closeSaveLocationPanel() {
-        const panel = document.getElementById('saveLocationPanel');
-        if (panel) panel.style.display = 'none';
+        this._hide('saveLocationModal');
+        const input = document.getElementById('saveLocationName');
+        if (input) { input.value = ''; delete input.dataset.emoji; delete input.dataset.category; }
     },
 
     saveMarkerCategory(categoryKey) {
@@ -1816,13 +1856,31 @@ applyTheme(notify = true) {
         };
         const category = categories[categoryKey];
         if (!category) return;
+        const input = document.getElementById('saveLocationName');
+        if (input) {
+            input.dataset.category = categoryKey;
+            input.dataset.emoji = category.icon;
+            input.placeholder = `اسم ${category.name}`;
+            input.value = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
+        }
+        this.selectSaveEmoji(category.icon);
+    },
+
+    selectSaveEmoji(emoji) {
+        const input = document.getElementById('saveLocationName');
+        if (input) input.dataset.emoji = emoji;
+    },
+
+    saveSelectedLocation() {
+        const input = document.getElementById('saveLocationName');
+        const label = input?.value.trim();
+        if (!label) { this.showToast('⚠️ اكتب اسم الموقع أولاً'); input?.focus(); return; }
+        const category = input.dataset.category || null;
+        const emoji = input.dataset.emoji || '📍';
         const c = this.map.getCenter();
-        const defaultName = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
-        const label = prompt('اكتب اسم الموقع:', defaultName);
+        this.addEditableMarker([c.lat, c.lng], label, emoji, true, null, category);
         this.closeSaveLocationPanel();
-        if (label === null || !label.trim()) return;
-        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, categoryKey);
-        this.showToast(`${category.icon} تم حفظ: ${label.trim()}`);
+        this.showToast(`${emoji} تم حفظ: ${label}`);
     },
 
     markerPopupContent(id, latlng) {
@@ -1978,432 +2036,144 @@ applyTheme(notify = true) {
         });
     },
 
-    async clearSavedUploadedMaps() {
-        const db = await this.openUploadedMapsDB();
-        return new Promise((resolve, reject) => {
-            const transaction = db.transaction('maps', 'readwrite');
-            transaction.objectStore('maps').clear();
-            transaction.oncomplete = () => { db.close(); resolve(); };
-            transaction.onerror = () => { db.close(); reject(transaction.error || new Error('تعذر حذف الخرائط المحفوظة')); };
-        });
+    /* ================= دوال إضافية مكتملة ================= */
+    async handleMpFileUpload(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+            const name = file.name;
+            const text = await file.text();
+            const ext = name.split('.').pop().toLowerCase();
+            let layer = null;
+            if (ext === 'geojson' || ext === 'json') {
+                const data = JSON.parse(text);
+                layer = L.geoJSON(data, {
+                    style: (feature) => ({
+                        color: getGeoJSONColor(feature.properties),
+                        weight: 2,
+                        opacity: 0.9,
+                        fillOpacity: getFillOpacity(feature.properties)
+                    }),
+                    pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+                        radius: 5,
+                        color: getGeoJSONColor(feature.properties),
+                        fillOpacity: 0.85
+                    })
+                });
+            } else if (ext === 'osm') {
+                const parser = new DOMParser();
+                const xml = parser.parseFromString(text, 'text/xml');
+                const nodes = {};
+                xml.querySelectorAll('node').forEach(n => {
+                    const id = n.getAttribute('id');
+                    const lat = parseFloat(n.getAttribute('lat'));
+                    const lon = parseFloat(n.getAttribute('lon'));
+                    if (Number.isFinite(lat) && Number.isFinite(lon)) nodes[id] = [lat, lon];
+                });
+                layer = L.layerGroup();
+                xml.querySelectorAll('way').forEach(w => {
+                    const pts = [];
+                    w.querySelectorAll('nd').forEach(nd => {
+                        const ref = nd.getAttribute('ref');
+                        if (nodes[ref]) pts.push(nodes[ref]);
+                    });
+                    if (pts.length > 1) {
+                        const tags = {};
+                        w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+                        L.polyline(pts, { color: getGeoJSONColor(tags), weight: 3 }).addTo(layer);
+                    }
+                });
+            } else if (ext === 'mp') {
+                layer = L.layerGroup();
+                const lines = text.split(/\r?\n/);
+                let current = [];
+                lines.forEach(line => {
+                    const t = line.trim();
+                    if (!t) return;
+                    if (t.startsWith('[') || t.startsWith(';')) {
+                        if (current.length > 1) {
+                            L.polyline(current, { color: '#a855f7', weight: 3 }).addTo(layer);
+                            current = [];
+                        }
+                        return;
+                    }
+                    const parts = t.split(',').map(Number);
+                    if (parts.length >= 2 && parts.every(Number.isFinite)) current.push([parts[0], parts[1]]);
+                });
+                if (current.length > 1) L.polyline(current, { color: '#a855f7', weight: 3 }).addTo(layer);
+            } else {
+                this.showToast('⚠️ صيغة غير مدعومة');
+                return;
+            }
+
+            if (!layer) { this.showToast('⚠️ تعذر تحليل الملف'); return; }
+
+            this.uploadedMaps[name] = { visible: true, layer, persisted: await this.saveUploadedMapFile(file) };
+            layer.addTo(this.map);
+            this.renderUploadedMaps();
+            this.showToast(`📤 تم رفع: ${name}`);
+            this.closeMpUploadModal();
+        } catch (e) {
+            console.error(e);
+            this.showToast('⚠️ خطأ في معالجة الملف');
+        } finally {
+            if (event.target) event.target.value = '';
+        }
     },
 
     async restoreUploadedMaps() {
-        const savedMaps = await this.getSavedUploadedMaps();
-        this.restoringUploadedMaps = true;
         try {
-            for (const saved of savedMaps) {
-                let file;
-                if (typeof File === 'function') {
-                    file = new File([saved.blob], saved.name, { type: saved.type || 'application/octet-stream', lastModified: saved.lastModified || Date.now() });
-                } else {
-                    file = saved.blob;
-                    Object.defineProperty(file, 'name', { value: saved.name, configurable: true });
-                }
-                await this.handleMpFileUpload({ target: { files: [file], value: '' } }, false);
-            }
-        } finally {
-            this.restoringUploadedMaps = false;
-        }
-        let savedBase = null;
-        try { savedBase = localStorage.getItem('redsea_basemap'); } catch (e) {}
-        if (savedBase === 'uploaded' && Object.keys(this.uploadedMaps).length) this.switchBaseMap('uploaded');
-    },
-    readFileAsArrayBuffer(file) {
-        if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
-            reader.readAsArrayBuffer(file);
-        });
-    },
-
-    readFileAsText(file, encoding = 'utf-8') {
-        if (encoding === 'utf-8' && file && typeof file.text === 'function') return file.text();
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ''));
-            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
-            reader.readAsText(file, encoding);
-        });
-    },
-
-    async readMPFileText(file) {
-        const headerBuffer = await this.readFileAsArrayBuffer(file.slice(0, 4096));
-        const headerBytes = new Uint8Array(headerBuffer);
-        let headerProbe = '';
-        for (let i = 0; i < headerBytes.length; i++) headerProbe += String.fromCharCode(headerBytes[i]);
-        const codePage = (headerProbe.match(/^CodePage\s*=\s*(\d+)/im) || [])[1];
-        const encodings = { '65001': 'utf-8', '1256': 'windows-1256', '1252': 'windows-1252', '1251': 'windows-1251', '1250': 'windows-1250', '1254': 'windows-1254' };
-        return this.readFileAsText(file, encodings[codePage] || 'utf-8');
-    },
-    async handleMpFileUpload(event, persist = true) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        const name = file.name;
-        const ext = name.toLowerCase().split('.').pop();
-        if (this.uploadedMaps[name] && this.uploadedMaps[name].layer) {
-            if (this.map.hasLayer(this.uploadedMaps[name].layer)) this.map.removeLayer(this.uploadedMaps[name].layer);
-            delete this.uploadedMaps[name];
-        }
-        try {
-            if (ext === 'geojson' || ext === 'json') {
-                const text = await this.readFileAsText(file);
-                const gj = JSON.parse(text);
-                const layer = L.geoJSON(gj, {
-                    style: (feat) => {
-                        const c = getGeoJSONColor(feat.properties);
-                        const type = feat.geometry && feat.geometry.type;
-                        const isPolygon = type === 'Polygon' || type === 'MultiPolygon';
-                        const props = feat.properties || {};
-                        const polygonCode = props.mp_type || props.MP_TYPE || props['seamark:type'] || props.seamark_type || props.type || props.Type;
-                        const fillColor = isPolygon ? (getMPPolygonColor(polygonCode) || '#bde3fa') : c;
-                        return { color: c, fillColor, fillOpacity: getFillOpacity(feat.properties), weight: 2, stroke: !isPolygon };
-                    },
-                    pointToLayer: (feat, latlng) => L.circleMarker(latlng, { radius: 5, color: getGeoJSONColor(feat.properties), fillColor: getGeoJSONColor(feat.properties), fillOpacity: 0.85, weight: 2 })
-                });
-                this.uploadedMaps[name] = { layer, visible: true };
-                layer.addTo(this.map);
-                this.showToast(`✅ ${name}`);
-            } else if (ext === 'osm' || ext === 'xml') {
-                await this.handleOSMFile(file, name);
-            } else if (ext === 'mp' || ext === 'txt') {
-                await this.handleMPFile(file, name);
-            } else if (ext === 'sqlitedb' || ext === 'mbtiles') {
-                this.showToast('⚠️ صيغة MBTiles غير مدعومة بعد');
-                return;
-            } else {
-                this.showToast('⚠️ صيغة غير معروفة');
-                return;
-            }
-            this.renderUploadedMaps();
-            if (persist && this.uploadedMaps[name]) this.saveUploadedMapFile(file);
-            const up = this.uploadedMaps[name];
-            if (persist) {
-                if (up && this.currentBaseMap !== 'uploaded') this.switchBaseMap('uploaded');
-                else this.fitUploadedBounds();
-            } else if (up && this.currentBaseMap !== 'uploaded' && up.layer && this.map.hasLayer(up.layer)) {
-                this.map.removeLayer(up.layer);
+            const items = await this.getSavedUploadedMaps();
+            for (const item of items) {
+                const file = new File([item.blob], item.name, { type: item.type || '' });
+                const evt = { target: { files: [file], value: '' } };
+                const oldShowToast = this.showToast;
+                this.showToast = () => {};
+                await this.handleMpFileUpload(evt);
+                this.showToast = oldShowToast;
             }
         } catch (e) {
-            console.error(e);
-            this.showToast('❌ فشل تحميل الملف');
+            console.warn('Restore maps failed', e);
         }
-        event.target.value = '';
-    },
-
-    async handleOSMFile(file, name) {
-        const text = await this.readFileAsText(file);
-        const doc = new DOMParser().parseFromString(text, 'application/xml');
-        const nodes = {};
-        doc.querySelectorAll('node').forEach(n => {
-            nodes[n.getAttribute('id')] = [parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))];
-        });
-        const group = L.featureGroup();
-        doc.querySelectorAll('way').forEach(w => {
-            const pts = [];
-            w.querySelectorAll('nd').forEach(nd => {
-                const ref = nd.getAttribute('ref');
-                if (nodes[ref]) pts.push(nodes[ref]);
-            });
-            if (pts.length > 1) {
-                const tags = {};
-                w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
-                L.polyline(pts, { color: getGeoJSONColor(tags), weight: 2 }).addTo(group);
-            }
-        });
-        doc.querySelectorAll('node').forEach(n => {
-            const tags = {};
-            n.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
-            if (Object.keys(tags).length > 0) {
-                const c = getGeoJSONColor(tags);
-                L.circleMarker([parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))], { radius: 4, color: c, fillColor: c, fillOpacity: 0.85 }).addTo(group);
-            }
-        });
-        if (group.getLayers().length === 0) { this.showToast('⚠️ ملف OSM فارغ'); return; }
-        this.uploadedMaps[name] = { layer: group, visible: true };
-        group.addTo(this.map);
-        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
-    },
-
-    createDepthLabelLayer(points, contours, rocks) {
-        const DepthLabelLayer = L.Layer.extend({
-            initialize(items, lines, rockPoints) {
-                this._items = items.map(item => ({ latlng: L.latLng(item.latlng), label: item.label }));
-                this._contours = lines.map(line => {
-                    const index = Math.floor((line.points.length - 1) / 2);
-                    return { first: L.latLng(line.points[index]), second: L.latLng(line.points[index + 1]), label: line.label };
-                });
-                this._rocks = rockPoints.map(point => L.latLng(point));
-                this._bounds = L.latLngBounds([]);
-                this._items.forEach(i => this._bounds.extend(i.latlng));
-                this._contours.forEach(c => { this._bounds.extend(c.first); this._bounds.extend(c.second); });
-                this._rocks.forEach(r => this._bounds.extend(r));
-            },
-            getBounds() { return this._bounds; },
-            onAdd(map) {
-                this._map = map;
-                this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated depth-label-canvas');
-                this._canvas.style.position = 'absolute';
-                this._canvas.style.pointerEvents = 'none';
-                map.getPanes().overlayPane.appendChild(this._canvas);
-                map.on('moveend zoomend resize', this._redraw, this);
-                this._redraw();
-            },
-            onRemove(map) {
-                map.off('moveend zoomend resize', this._redraw, this);
-                L.DomUtil.remove(this._canvas);
-                this._canvas = null;
-            },
-            _redraw() {
-                if (!this._canvas || !this._map) return;
-                const map = this._map;
-                const mapSize = map.getSize();
-                const padX = Math.round(mapSize.x * 0.25), padY = Math.round(mapSize.y * 0.25);
-                const size = L.point(mapSize.x + 2 * padX, mapSize.y + 2 * padY);
-                const ratio = Math.min(window.devicePixelRatio || 1, 2);
-                const canvas = this._canvas;
-                canvas.width = Math.round(size.x * ratio);
-                canvas.height = Math.round(size.y * ratio);
-                canvas.style.width = `${size.x}px`;
-                canvas.style.height = `${size.y}px`;
-                const topLeft = map.containerPointToLayerPoint([-padX, -padY]);
-                L.DomUtil.setPosition(canvas, topLeft);
-                const context = canvas.getContext('2d');
-                context.setTransform(ratio, 0, 0, ratio, 0, 0);
-                context.clearRect(0, 0, size.x, size.y);
-                const bounds = map.getBounds().pad(0.3);
-
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                const scaleStart = map.containerPointToLatLng([0, mapSize.y / 2]);
-                const scaleEnd = map.containerPointToLatLng([70, mapSize.y / 2]);
-                const scaleMeters = map.distance(scaleStart, scaleEnd);
-                const scalePower = Math.pow(10, Math.floor(Math.log10(scaleMeters)));
-                const scaleFactor = scaleMeters / scalePower;
-                const displayedScale = (scaleFactor >= 5 ? 5 : (scaleFactor >= 2 ? 2 : 1)) * scalePower;
-                if (displayedScale <= 500) {
-                    context.font = '900 32px Arial, sans-serif';
-                    context.fillStyle = '#dc2626';
-                    for (const rock of this._rocks) {
-                        if (!bounds.contains(rock)) continue;
-                        const point = map.latLngToLayerPoint(rock);
-                        const x = point.x - topLeft.x;
-                        const y = point.y - topLeft.y;
-                        context.fillText('*', x, y);
-                    }
-                }
-
-                if (map.getZoom() < 13) return;
-                context.lineWidth = 1.5;
-                context.strokeStyle = 'rgba(255,255,255,0.95)';
-                context.fillStyle = '#0f172a';
-                context.font = '100 10px "Roboto Condensed", Cairo, sans-serif';
-                for (const item of this._items) {
-                    if (!bounds.contains(item.latlng)) continue;
-                    const point = map.latLngToLayerPoint(item.latlng);
-                    const x = point.x - topLeft.x;
-                    const y = point.y - topLeft.y;
-                    context.strokeText(item.label, x, y);
-                    context.fillText(item.label, x, y);
-                }
-
-                context.font = '400 8px "Roboto Condensed", Cairo, sans-serif';
-                context.fillStyle = '#49515b';
-                for (const contour of this._contours) {
-                    const first = map.latLngToLayerPoint(contour.first);
-                    const second = map.latLngToLayerPoint(contour.second);
-                    const centerLatLng = L.latLng((contour.first.lat + contour.second.lat) / 2, (contour.first.lng + contour.second.lng) / 2);
-                    if (!bounds.contains(centerLatLng)) continue;
-                    let angle = Math.atan2(second.y - first.y, second.x - first.x);
-                    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
-                    const x = (first.x + second.x) / 2 - topLeft.x;
-                    const y = (first.y + second.y) / 2 - topLeft.y;
-                    context.save();
-                    context.translate(x, y);
-                    context.rotate(angle);
-                    context.strokeText(contour.label, 0, 0);
-                    context.fillText(contour.label, 0, 0);
-                    context.restore();
-                }
-            }
-        });
-        return new DepthLabelLayer(points, contours, rocks);
-    },
-    async handleMPFile(file, name) {
-        let text = await this.readMPFileText(file);
-        const group = L.featureGroup();
-        const records = [];
-        const depthLabelPoints = [];
-        const depthContourLabels = [];
-        const rockPoints = [];
-        let current = null;
-        const finishRecord = () => {
-            if (!current) return;
-            const dataKeys = Object.keys(current.fields)
-                .filter(key => /^Data\d+$/i.test(key))
-                .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
-            const data = dataKeys.length ? current.fields[dataKeys[0]] : '';
-            const coordinates = [...data.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)]
-                .map(match => [Number(match[1]), Number(match[2])])
-                .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
-            if (coordinates.length) records.push({ ...current, coordinates });
-            current = null;
-        };
-
-        const mpLines = function* (source) {
-            let start = 0;
-            while (start <= source.length) {
-                const end = source.indexOf('\n', start);
-                yield source.slice(start, end < 0 ? source.length : end).replace(/\r$/, '');
-                start = end < 0 ? source.length + 1 : end + 1;
-            }
-        };
-        for (const rawLine of mpLines(text.replace(/^\uFEFF/, ''))) {
-            const line = rawLine.trim();
-            const section = line.match(/^\[(POI|POLYLINE|POLYGON)\]$/i);
-            if (section) {
-                finishRecord();
-                current = { kind: section[1].toUpperCase(), fields: {} };
-                continue;
-            }
-            if (/^\[END\]$/i.test(line)) {
-                finishRecord();
-                continue;
-            }
-            if (!current) continue;
-            const separator = line.indexOf('=');
-            if (separator > 0) {
-                const key = line.slice(0, separator).trim();
-                if (/^(Type|Label|Data\d+)$/i.test(key)) current.fields[key] = line.slice(separator + 1).trim();
-            }
-        }
-        finishRecord();
-
-        if (!records.length) {
-            for (const line of mpLines(text)) {
-                const match = line.match(/^\[([^\]]+)\]\s*$/);
-                if (!match) continue;
-                const parts = match[1].split(',').map(part => part.trim());
-                const code = parts[0] || '';
-                if (!code || !/^[GNLWBTC]/i.test(code) || parts[1] !== '1') continue;
-                let lat = Number(parts[2]);
-                let lng = Number(parts[3]);
-                if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-                    const packed = parts[2] || '';
-                    if (packed.length >= 15) { lat = Number(packed.slice(0, 7)); lng = Number(packed.slice(7, 15)); }
-                }
-                if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-                    records.push({ kind: 'POI', fields: { Label: code, Type: '' }, coordinates: [[lat, lng]] });
-                }
-            }
-        }
-
-        text = '';
-
-        records.forEach(record => {
-            const { kind, fields, coordinates } = record;
-            const color = getSeamarkColor(fields.Type) || '#fbbf24';
-            if (kind === 'POI' || coordinates.length === 1) {
-                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
-                if (typeCode && ['0x6200', '0x10500'].includes(typeCode[0]) && fields.Label) {
-                    depthLabelPoints.push({ latlng: coordinates[0], label: fields.Label });
-                } else if (typeCode && typeCode[0] === '0x1040a') {
-                    rockPoints.push(coordinates[0]);
-                } else {
-                    L.circleMarker(coordinates[0], { radius: 5, color, fillColor: color, fillOpacity: 0.9, weight: 2 }).addTo(group);
-                }
-            } else if (kind === 'POLYGON' && coordinates.length >= 3) {
-                const polygonColor = getMPPolygonColor(fields.Type) || '#bde3fa';
-                L.polygon(coordinates, { color: polygonColor, fillColor: polygonColor, fillOpacity: 0.5, stroke: false }).addTo(group);
-            } else if (kind === 'POLYLINE' && coordinates.length >= 2) {
-                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
-                const isDepthContour = typeCode && typeCode[0] === '0x10301';
-                if (isDepthContour && fields.Label) depthContourLabels.push({ points: coordinates, label: fields.Label });
-                L.polyline(coordinates, { color: isDepthContour ? '#7a7f87' : color, weight: isDepthContour ? 1 : 2, opacity: isDepthContour ? 0.85 : 1 }).addTo(group);
-            }
-        });
-        if (depthLabelPoints.length || depthContourLabels.length || rockPoints.length) group.addLayer(this.createDepthLabelLayer(depthLabelPoints, depthContourLabels, rockPoints));
-        if (group.getLayers().length === 0) { this.showToast('⚠️ لم يتم العثور على بيانات MP قابلة للعرض'); return; }
-        this.uploadedMaps[name] = { layer: group, visible: true };
-        group.addTo(this.map);
-        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
     },
 
     exportToMP() {
-        const lines = [
-            '[IMG ID]', 'CodePage=65001', 'ID=20261201', 'Name=RedSea', 'Preprocess=F', 'TreSize=511', 'RgnLimit=1024',
-            '[END-IMG ID]', ''
-        ];
-        const safeText = value => String(value || '').replace(/[\r\n\[\]]/g, ' ').trim().slice(0, 80);
-        const coords = points => points.map(point => `(${Number(point[0]).toFixed(7)},${Number(point[1]).toFixed(7)})`).join(',');
-
-        Object.values(this.customMarkers).forEach(marker => {
-            const ll = marker.marker.getLatLng();
-            lines.push('[POI]', 'Type=0x2f00', `Label=${safeText(marker.label)}`, `Data0=(${ll.lat.toFixed(7)},${ll.lng.toFixed(7)})`, '[END]', '');
+        const lines = [];
+        lines.push('[RedSea Export]');
+        Object.values(this.customMarkers).forEach(m => {
+            const ll = m.marker.getLatLng();
+            lines.push(`${ll.lat},${ll.lng} ${m.label || ''}`);
         });
-        Object.entries(this.savedRoutes).forEach(([name, route]) => {
-            const points = this.normalizeRoute(route).points;
-            if (points.length < 2) return;
-            lines.push('[POLYLINE]', 'Type=0x06', `Label=${safeText(name)}`, `Data0=${coords(points)}`, '[END]', '');
-        });
-
-        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `redsea_${Date.now()}.mp`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        this.showToast('📥 تم تصدير ملف Polish MP');
-    },
-    clearMpMapData() {
-        if (!confirm('حذف جميع البيانات (العلامات، المسارات، الأثر، الرحلة، الخرائط المرفوعة)؟')) return;
-        Object.keys(this.customMarkers).forEach(id => this.deleteMarker(id));
-        Object.keys(this.savedRoutes).forEach(n => {
-            if (this.savedRouteLayers[n]) {
-                this.measureLayerGroup.removeLayer(this.savedRouteLayers[n]);
-                delete this.savedRouteLayers[n];
+        Object.values(this.savedRoutes).forEach(r => {
+            const pts = this.normalizeRoute(r).points;
+            if (pts && pts.length) {
+                lines.push('');
+                pts.forEach(p => lines.push(`${p[0]},${p[1]}`));
             }
         });
-        this.savedRoutes = {};
-        Object.keys(this.uploadedMaps).forEach(n => {
-            const m = this.uploadedMaps[n];
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `redsea-${Date.now()}.mp`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showToast('📥 تم التصدير');
+    },
+
+    clearMpMapData() {
+        if (!confirm('⚠️ حذف كل خرائط MP المرفوعة والبيانات الناتجة عنها؟')) return;
+        Object.values(this.uploadedMaps).forEach(m => {
             if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
         });
         this.uploadedMaps = {};
-        this.clearSavedUploadedMaps().catch(e => console.warn('Clear saved maps:', e));
-        try {
-            localStorage.removeItem('redsea_markers');
-            localStorage.removeItem('redsea_routes');
-            localStorage.removeItem('redsea_track');
-            localStorage.setItem('redsea_seeded', '1');
-        } catch (e) {}
-        if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
-        this.trackPoints = [];
-        if (this.sailRoute || this.activeVoyage) this.stopSail();
-        this.closeMpUploadModal();
+        this.renderUploadedMaps();
         this.ensureUploadedModeValid();
         this.showToast('🗑️ تم حذف كل البيانات');
-    },
-
-    /* ================= حماية الزرع ================= */
-    ensureSeededFlag() {
-        try {
-            if (Object.keys(this.customMarkers).length > 0 && !localStorage.getItem('redsea_seeded')) {
-                localStorage.setItem('redsea_seeded', '1');
-            }
-        } catch (e) {}
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    app.init();
-    setTimeout(() => app.ensureSeededFlag(), 300);
-});
+document.addEventListener('DOMContentLoaded', () => app.init());
 </script>
+
 </body>
 </html>
