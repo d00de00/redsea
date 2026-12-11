@@ -148,7 +148,3 @@ function getFillOpacity(props) {
 
 
 
-
-
-
-
