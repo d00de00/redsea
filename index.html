@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>redsea | PWA Chartplotter</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="خرائط البحر">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1e3a6e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+        :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+        * { font-family: 'Cairo', sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        .num-font { font-family: 'Roboto Condensed', 'Cairo', sans-serif; }
+        input, textarea, select { user-select: text; -webkit-user-select: text; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background-color: #7da0b8; }
+        #map { width: 100%; height: 100%; z-index: 1; background-color: #bde3fa; direction: ltr; transition: filter 0.25s ease; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .top-sq-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease; cursor: pointer; }
+        .top-sq-btn:active { transform: scale(0.92); }
+        .btn-navy-sq { background-color: #1f3c73; color: #fff; }
+        .btn-grey-sq { background-color: #828790; color: #fff; }
+        .info-pill { background: rgba(212,219,226,0.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 10px; padding: 6px 12px; min-width: 130px; box-shadow: 0 2px 6px rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.6); color: #781212; font-weight: 800; font-size: 13px; line-height: 1.35; text-align: center; direction: rtl; }
+        .circle-tool-btn { width: 44px; height: 44px; border-radius: 50%; border: 2.2px solid #fff; box-shadow: 0 3px 9px rgba(0,0,0,0.38); display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; transition: transform 0.12s ease; flex-shrink: 0; }
+        .circle-tool-btn:active { transform: scale(0.9); }
+        .circle-blue { background-color: #1e4587; }
+        .circle-grey { background-color: #848991; }
+        .circle-active { background-color: #38b000 !important; border-color: #fff !important; animation: pulse-ring 1.5s infinite; }
+        @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(56,176,0,0.6); } 70% { box-shadow: 0 0 0 10px rgba(56,176,0,0); } 100% { box-shadow: 0 0 0 0 rgba(56,176,0,0); } }
+        .center-red-reticle { pointer-events: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 20; width: 50px; height: 50px; }
+        .custom-scale-box { position: absolute; bottom: calc(16px + var(--sab)); left: calc(16px + var(--sal)); z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center; direction: ltr; }
+        .custom-scale-text { font-size: 12px; font-weight: 800; color: #1f2937; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; margin-bottom: 2px; }
+        .custom-scale-line { width: 70px; height: 6px; border-bottom: 3px solid #1f2937; border-left: 3px solid #1f2937; border-right: 3px solid #1f2937; box-shadow: 0 1px 0 #fff; }
+        .nav-arrow-rot { transition: transform 0.6s linear; transform-origin: 50% 50%; will-change: transform; }
+        #sailBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; display: none; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; direction: rtl; }
+        #sailBar.show { display: flex; }
+        #sailBar button, #sailBar .sail-info { pointer-events: auto; }
+        .sail-btn { display: flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px; border: 2.5px solid #fff; color: #fff; font-weight: 900; font-size: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); cursor: pointer; transition: transform .12s ease; }
+        .sail-btn:active { transform: scale(0.94); }
+        .sail-go { background: #16a34a; animation: pulse-ring 1.6s infinite; }
+        .sail-stop { background: #dc2626; }
+        .sail-info { background: rgba(18,43,84,0.92); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.4); }
+        .leaflet-popup-content-wrapper { border-radius: 12px !important; border: 2px solid #1f3c73; font-family: 'Cairo', sans-serif; text-align: right; direction: rtl; }
+        .leaflet-popup-content input, .leaflet-popup-content select { font-size: 16px; }
+        .mk-label { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 800; font-size: 11px; color: #1a365d; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; pointer-events: none; }
+        .modal-overlay { background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+        #splashScreen { position: fixed; inset: 0; z-index: 100; background: linear-gradient(135deg,#0d2347,#1e4587); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; transition: opacity 0.5s ease; }
+
+        /* ================= شريط البوصلة العلوي (أسلوب PUBG) ================= */
+        .pubg-compass-bar {
+            position: fixed;
+            top: calc(10px + var(--sat));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(360px, calc(70vw - 228px));
+            min-width: 170px;
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            direction: ltr;
+        }
+        .pubg-compass-readout {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #fbbf24;
+            font-family: 'Roboto Condensed', sans-serif;
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1;
+            padding: 3px 10px;
+            border-radius: 6px 6px 0 0;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-bottom: none;
+            letter-spacing: 0.6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+        .pubg-compass-window {
+            position: relative;
+            width: 100%;
+            height: 36px;
+            background: linear-gradient(180deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.62) 100%);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border-radius: 10px;
+            border: 1.5px solid rgba(255,255,255,0.35);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+        }
+        .pubg-compass-pointer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 7px solid #fbbf24;
+            z-index: 3;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
+        }
+        .pubg-compass-center-line {
+            position: absolute;
+            top: 6px;
+            bottom: 2px;
+            left: 50%;
+            width: 1.5px;
+            background: rgba(251, 191, 36, 0.65);
+            transform: translateX(-50%);
+            z-index: 2;
+        }
+        .pubg-compass-strip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            will-change: transform;
+        }
+        .pubg-tick {
+            width: 24px;
+            height: 100%;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 3px;
+            color: #e2e8f0;
+            font-family: 'Roboto Condensed', sans-serif;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+        }
+        .pubg-tick-label {
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 3px;
+        }
+        .pubg-tick.cardinal .pubg-tick-label {
+            font-size: 13px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+        .pubg-tick.north .pubg-tick-label {
+            color: #ef4444;
+        }
+        .pubg-tick.intercardinal .pubg-tick-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #cbd5e1;
+        }
+        .pubg-tick-mark {
+            width: 1.5px;
+            height: 5px;
+            background: rgba(255,255,255,0.45);
+        }
+        .pubg-tick.major .pubg-tick-mark {
+            width: 2px;
+            height: 8px;
+            background: rgba(255,255,255,0.85);
+        }
+        .pubg-tick.cardinal .pubg-tick-mark {
+            width: 2.5px;
+            height: 10px;
+            background: #fbbf24;
+        }
+
+        /* ================= الوضع الليلي الملاحي (body.theme-night) ================= */
+        body.theme-night { background-color: #160707; }
+        body.theme-night #map {
+            background-color: #120606;
+            filter: brightness(0.68) contrast(1.12) sepia(0.65) hue-rotate(-35deg) saturate(1.5);
+        }
+        body.theme-night .info-pill {
+            background: rgba(28, 10, 10, 0.9);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #fca5a5;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+        }
+        body.theme-night .top-sq-btn,
+        body.theme-night .circle-tool-btn {
+            background: linear-gradient(180deg, #3a1111 0%, #1d0808 100%) !important;
+            border-color: #ef4444 !important;
+            color: #fecaca !important;
+        }
+        body.theme-night .pubg-compass-readout {
+            background: rgba(28, 8, 8, 0.92);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+        body.theme-night .pubg-compass-window {
+            background: linear-gradient(180deg, rgba(32,8,8,0.92) 0%, rgba(20,5,5,0.75) 100%);
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+        body.theme-night .pubg-compass-pointer { border-top-color: #ef4444; }
+        body.theme-night .pubg-compass-center-line { background: rgba(239, 68, 68, 0.65); }
+        body.theme-night .pubg-tick { color: #fecaca; }
+        body.theme-night .pubg-tick.cardinal .pubg-tick-mark { background: #ef4444; }
+        body.theme-night .custom-scale-text {
+            color: #fca5a5;
+            text-shadow: -1px -1px 0 #140505, 1px -1px 0 #140505, -1px 1px 0 #140505, 1px 1px 0 #140505;
+        }
+        body.theme-night .custom-scale-line {
+            border-color: #f87171;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.8);
+        }
+        body.theme-night .leaflet-popup-content-wrapper {
+            background: #240b0b !important;
+            color: #fecaca !important;
+            border-color: #ef4444 !important;
+        }
+        body.theme-night .leaflet-popup-tip { background: #240b0b !important; }
+
+        body.theme-night .circle-tool-btn.circle-active { background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%) !important; border-color: #fff !important; }
+        body.theme-night .top-sq-btn.gps-on { background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%) !important; border-color: #fff !important; color: #fff !important; }
+        @media (max-width: 420px) {
+            .pubg-compass-bar {
+                left: auto;
+                right: 12px;
+                transform: none;
+                width: calc(100vw - 126px);
+            }
+        }
+        @media (max-height: 600px) { .circle-tool-btn { width: 40px; height: 40px; } .top-sq-btn { width: 40px; height: 40px; } .info-pill { font-size: 12px; padding: 5px 10px; min-width: 120px; } }
+        .depth-label-only { background: transparent !important; border: 0 !important; color: #0f172a; font-family: 'Roboto Condensed', 'Cairo', sans-serif; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 4px #fff; pointer-events: none; }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+<div id="splashScreen">
+    <div class="w-28 h-28 rounded-3xl border-4 border-white/85 shadow-2xl flex items-center justify-center mb-6 overflow-hidden animate-bounce bg-[#00a0c6]">
+        <img src="icon-512.png" alt="RedSea" class="w-full h-full object-cover">
+    </div>
+    <h1 class="text-3xl font-black text-amber-300 tracking-wider mb-2">RedSea</h1>
+    <p class="text-sm text-sky-200 font-bold mb-8">الملاحةالبحريه</p>
+    <div class="w-8 h-8 border-4 border-cyan-300 border-t-transparent rounded-full animate-spin"></div>
+</div>
+
+<div id="map"></div>
+
+<div id="centerCrosshair" class="center-red-reticle">
+    <svg viewBox="0 0 60 60" class="w-full h-full drop-shadow-[0_1px_2px_rgba(255,255,255,0.7)]">
+        <circle cx="30" cy="30" r="14" fill="none" stroke="#e61919" stroke-width="3"/>
+        <circle cx="30" cy="30" r="4" fill="none" stroke="#e61919" stroke-width="2.5"/>
+        <line x1="30" y1="5" x2="30" y2="16" stroke="#e61919" stroke-width="3" stroke-linecap="round"/>
+        <line x1="30" y1="44" x2="30" y2="55" stroke="#e61919" stroke-width="3" stroke-linecap="round"/>
+        <line x1="5" y1="30" x2="16" y2="30" stroke="#e61919" stroke-width="3" stroke-linecap="round"/>
+        <line x1="44" y1="30" x2="55" y2="30" stroke="#e61919" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+</div>
+
+<!-- ================= شريط البوصلة العلوي  ================= -->
+<div class="pubg-compass-bar" onclick="app.toggleCompass()" title="انقر لتفعيل/إيقاف البوصلة الحية">
+    <div class="pubg-compass-readout"><span id="pubgCompassDeg">0° N</span></div>
+    <div id="pubgCompassWindow" class="pubg-compass-window">
+        <div class="pubg-compass-pointer"></div>
+        <div class="pubg-compass-center-line"></div>
+        <div id="pubgCompassStrip" class="pubg-compass-strip"></div>
+    </div>
+</div>
+
+<!-- ================= عناصر الثيم البحري / الليلي ================= -->
+<div class="fixed left-3 z-20 flex flex-col items-start gap-2.5" style="top: calc(12px + var(--sat));" dir="ltr">
+    <div class="flex items-center gap-2.5">
+        <button onclick="app.openMenu()" title="القائمة والخرائط" class="top-sq-btn btn-navy-sq"><i class="fa-solid fa-bars text-xl"></i></button>
+        <button onclick="app.toggleGpsState()" title="حالة GPS" class="top-sq-btn btn-grey-sq gps-btn-ref"><i class="fa-solid fa-satellite-dish text-lg"></i></button>
+    </div>
+    <div class="info-pill cursor-pointer" onclick="app.copyCoords()" title="انقر لنسخ الإحداثيات">
+        <div class="pill-lat-ref">-- ش</div>
+        <div class="pill-lng-ref">-- ق</div>
+    </div>
+    <div class="info-pill cursor-pointer" onclick="app.resetReferencePoint()" title="إعادة تعيين نقطة القياس">
+        <div class="pill-dist-ref">0.00 كلم</div>
+        <div class="pill-bearing-ref">0°</div>
+    </div>
+    <div class="info-pill flex justify-around items-center" style="color:#1e3a6e;">
+        <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">السرعة</span><span class="nav-speed-ref font-black text-xs flex items-center gap-1"><i class="fa-solid fa-gauge text-cyan-700"></i> 0.0 كم/س</span></div>
+        <div class="w-px h-5 bg-gray-400/40 mx-1.5"></div>
+        <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">المسار</span><span class="nav-course-ref font-black text-xs flex items-center gap-1"><i class="fa-solid fa-compass text-sky-600"></i> --°</span></div>
+    </div>
+    <div class="info-pill cursor-pointer flex flex-col gap-1" style="color:#1e3a6e;" onclick="app.toggleCompass()" title="تفعيل البوصلة">
+        <div class="flex justify-center items-center gap-2 w-full py-1">
+            <span class="text-[9px] text-gray-600 font-bold uppercase leading-none">درجة البوصلة</span>
+            <span class="compass-degree-ref font-black text-sm flex items-center gap-1"><i class="fa-solid fa-compass text-sky-600"></i> --°</span>
+        </div>
+        <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">المتبقي: </span><span class="rem-dist-ref font-black text-[11px] text-amber-700">0.00 كم</span></div>
+        <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">الوصول: </span><span class="eta-text-ref font-black text-[11px] text-emerald-700">--</span></div>
+    </div>
+</div>
+
+<!-- ================= الأدوات الجانبية المشتركة ================= -->
+<div class="fixed right-3 z-20 flex flex-col gap-2.5 overflow-y-auto no-scrollbar" style="top: calc(74px + var(--sat)); bottom: calc(180px + var(--sab)); padding-right: 2px;">
+    <button onclick="app.openSaveLocationPanel()" class="circle-tool-btn circle-blue" title="حفظ موقع"><i class="fa-solid fa-location-dot text-lg"></i></button>
+    <button id="measureBtn" onclick="app.toggleMeasureTool()" class="circle-tool-btn circle-blue" title="قياس مسار"><i class="fa-solid fa-route text-lg"></i></button>
+    <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
+    <button id="trackBtn" onclick="app.toggleTrackRecording()" class="circle-tool-btn circle-grey" title="تسجيل الأثر"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
+    
+    <button id="themeToggleBtn" onclick="app.cycleTheme()" class="circle-tool-btn circle-blue" title="تبديل الثيم" aria-label="التبديل بين الثيم البحري والليلي">
+        <i id="themeBtnIcon" class="fa-solid fa-moon text-lg"></i>
+    </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
+</div>
+
+<!-- لوحة تصنيف الموقع المحفوظ -->
+<div id="saveLocationPanel" dir="rtl" style="display:none;position:fixed;right:66px;top:calc(74px + var(--sat));z-index:50;width:190px;padding:12px;background:rgba(255,255,255,.97);border:1px solid rgba(30,69,135,.22);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.24);backdrop-filter:blur(10px);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:13px;color:#17345f;">حفظ موقع جديد</strong>
+        <button onclick="app.closeSaveLocationPanel()" aria-label="إغلاق" style="border:0;background:#e8eef7;color:#17345f;border-radius:8px;width:25px;height:25px;font-size:17px;line-height:1;">×</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button onclick="app.saveMarkerCategory('fish')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🐟</span><b style="font-size:12px;">سمكة</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('dive')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🤿</span><b style="font-size:12px;">غوص</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('swim')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🏊</span><b style="font-size:12px;">سباحة</b>
+        </button>
+        <button onclick="app.saveMarkerCategory('fishing')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
+            <span style="display:block;font-size:25px;">🎣</span><b style="font-size:12px;">صيد</b>
+        </button>
+    </div>
+</div>
+
+<div class="fixed right-3 z-20 flex flex-col gap-2" style="bottom: calc(16px + var(--sab));">
+    <button id="locateBtn" onclick="app.locateUser()" class="circle-tool-btn circle-grey" title="موقعي الحالي"><i class="fa-solid fa-location-crosshairs text-lg"></i></button>
+    <button onclick="app.zoomIn()" class="circle-tool-btn circle-blue" title="تكبير"><i class="fa-solid fa-plus text-lg"></i></button>
+    <button onclick="app.zoomOut()" class="circle-tool-btn circle-blue" title="تصغير"><i class="fa-solid fa-minus text-lg"></i></button>
+</div>
+
+<div class="custom-scale-box">
+    <div id="scaleLabelText" class="custom-scale-text">2 كم</div>
+    <div id="scaleLineBar" class="custom-scale-line"></div>
+</div>
+
+<!-- ================= القوائم والنوافذ المنبثقة ================= -->
+<div id="mainMenuModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-compass text-amber-400"></i> لوحة التحكم</h3><button onclick="app.closeMenu()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-3 space-y-2.5 text-sm">
+<button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>جدول وتقويم الصيد</span></button>
+            <button onclick="app.openLocationsModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-location-dot text-amber-400 w-5"></i><span>المواضع والمسارات</span></button>
+            <button onclick="app.openSafeRoutesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-route text-sky-400 w-5"></i><span>المسارات الآمنة</span></button>
+            <button onclick="app.returnToHomePort()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-house-chimney text-green-400 w-5"></i><span>الرجوع إلى المرسى</span></button>
+            <button onclick="app.setHomePortHere()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-anchor text-amber-300 w-5"></i><span>تعيين المرسى الحالي</span></button>
+            <button onclick="app.openInstallGuideModal()" class="w-full bg-cyan-700 border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-mobile-screen-button text-amber-300 w-5"></i><span>إرشادات التثبيت</span></button>
+            <button onclick="app.openAboutModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-circle-info text-sky-200 w-5"></i><span>عن البرنامج</span></button>
+        </div>
+    </div>
+</div>
+
+<div id="installGuideModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-mobile-screen-button"></i> التثبيت كتطبيق</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="space-y-3 text-xs text-sky-100 leading-relaxed">
+            <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🍏 آيفون (Safari):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بسافاري</li><li>اضغط زر المشاركة</li><li>اختر "إضافة إلى الشاشة الرئيسية"</li></ol></div>
+            <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🤖 أندرويد (Chrome):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بكروم</li><li>اضغط النقاط الثلاث</li><li>اختر "تثبيت التطبيق"</li></ol></div>
+        </div>
+        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-3">عودة</button>
+    </div>
+</div>
+
+<div id="tidesModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-2xl w-full p-5 text-white shadow-2xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-white/25 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-water"></i> التوقعات الفلكية</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="space-y-3 overflow-y-auto pr-1 flex-grow text-xs">
+            <div class="bg-red-900/60 border border-red-300/60 rounded-xl p-2 text-[11px] font-bold text-red-100">⚠️ أوقات المد والجزر وارتفاعاتها تقديرية محسوبة تقريبياً وغير صالحة للملاحة. استخدم جداول المد الرسمية.</div>
+            <div class="bg-[#1e4587] border border-cyan-400/50 rounded-xl p-3 flex items-center justify-between">
+                <div><div class="text-[11px] text-sky-200 font-bold">نشاط الصيد اليوم</div><div id="fishingRatingText" class="text-sm font-black text-amber-300">--</div></div>
+                <div class="w-10 h-10 rounded-full bg-cyan-950/60 border border-cyan-300 flex items-center justify-center text-lg text-cyan-300"><i class="fa-solid fa-fish-fins"></i></div>
+            </div>
+            <div class="border border-white/20 rounded-xl overflow-x-auto">
+                <table class="w-full text-right border-collapse min-w-[650px]">
+                    <thead><tr class="bg-[#19396f] text-sky-200 border-b border-white/20 text-[11px]"><th class="p-2">التاريخ</th><th class="p-2">المد والجزر</th><th class="p-2">الشروق/الغروب</th><th class="p-2">القمر</th><th class="p-2">الضغط</th></tr></thead>
+                    <tbody id="sevenDaysTidesTableBody" class="divide-y divide-white/10 text-sky-100 text-[11px]"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="mt-3 pt-2 border-t border-white/20 flex gap-2"><button onclick="app.update7DaysTable()" class="flex-1 bg-cyan-600 text-white font-bold py-2 rounded-xl text-xs">إعادة الحساب</button><button onclick="app.openMenu()" class="flex-1 bg-slate-700 text-white font-bold py-2 rounded-xl text-xs">عودة</button></div>
+    </div>
+</div>
+
+<div id="locationsModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-location-dot text-amber-400"></i> المواضع والمسارات</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div id="locationsListContainer" class="py-3 max-h-60 overflow-y-auto space-y-2 text-xs flex-grow"></div>
+        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-2">عودة</button>
+    </div>
+</div>
+
+<div id="safeRoutesModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-route text-sky-400"></i> المسارات الآمنة</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-3 space-y-3 text-xs text-sky-100"><p>استخدم أداة رسم المسارات لتحديد خطوط سير آمنة.</p><button onclick="app.closeSubModals(); app.toggleMeasureTool();" class="w-full bg-[#38b000] text-white font-bold py-2.5 rounded-xl">بدء رسم مسار جديد</button></div>
+        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs">عودة</button>
+    </div>
+</div>
+
+<div id="aboutModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl text-center">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-circle-info text-sky-300"></i> عن البرنامج</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-4 space-y-2.5 text-xs">
+            <div class="w-14 h-14 bg-[#00a0c6] border-2 border-white rounded-2xl mx-auto flex items-center justify-center overflow-hidden"><img src="icon-512.png" alt="RedSea" class="w-full h-full object-cover"></div>
+            <h4 class="font-black text-base text-amber-300">RedSea</h4>
+            <p class="text-sky-100 leading-relaxed text-[11px]">منظومة ملاحة بحرية ذكية للهواتف الذكية</p>
+            <p class="text-[10px] text-amber-200">⚠️ لا يغني عن الخرائط الملاحية الرسمية</p>
+            <p class="text-[9px] text-sky-300 leading-relaxed">الخرائط: © Esri و © OpenStreetMap contributors • المكتبة: Leaflet</p>
+            <div class="text-[10px] text-sky-300 font-bold pt-1">الإصدار 2.0</div>
+        </div>
+        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs">عودة</button>
+    </div>
+</div>
+
+<div id="mpModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-layer-group text-amber-400"></i> الخرائط والطبقات</h3><button onclick="app.closeMpUploadModal()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-4 space-y-3 text-xs">
+            <label class="text-sky-200 font-bold block">الخريطة الأساسية:</label>
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="app.switchBaseMap('ocean')" id="btn-ocean" class="border-2 text-white font-bold py-2 px-1 rounded-xl text-[11px]">🌊 الأعماق</button>
+                <button onclick="app.switchBaseMap('satellite')" id="btn-satellite" class="border-2 text-white font-bold py-2 px-1 rounded-xl text-[11px]">🛰️ الفضائية</button>
+                <button onclick="app.switchBaseMap('uploaded')" id="btn-uploaded" class="border-2 text-white font-bold py-2 px-1 rounded-xl text-[11px]">📤 المرفوعة</button>
+            </div>
+            <hr class="border-white/20 my-3">
+            <div id="uploadedMapsList" class="flex flex-col gap-2 max-h-36 overflow-y-auto mb-3"><div class="text-[10px] text-sky-200 text-center py-2">لا توجد خرائط مرفوعة.</div></div>
+            <label class="bg-amber-500 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-upload"></i><span>رفع ملف (OSM/GeoJSON/MP)</span><input type="file" accept="*/*" class="hidden" onchange="app.handleMpFileUpload(event)"></label>
+            <button onclick="app.exportToMP()" class="bg-[#1e4587] border border-sky-300 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-download"></i><span>تصدير .mp</span></button>
+            <button onclick="app.clearMpMapData()" class="bg-[#d90429] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-trash-can"></i><span>حذف كل البيانات</span></button>
+        </div>
+    </div>
+</div>
+
+<div id="voyageModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-base flex items-center gap-2 text-amber-300"><i class="fa-solid fa-ship"></i> أمر إبحار</h3><button onclick="app.closeVoyageModal()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-3 space-y-3 text-xs">
+            <button onclick="app.beginVoyageSelection()" class="w-full bg-amber-500 text-slate-900 font-black py-2.5 rounded-xl"><i class="fa-solid fa-crosshairs ml-1"></i> تحديد الوجهة</button>
+            <label class="block text-sky-200 font-bold">اسم الرحلة</label><input id="voyageName" type="text" value="رحلة بحرية" maxlength="60" class="w-full rounded-lg p-2 text-slate-900 text-sm" />
+            <label class="block text-sky-200 font-bold">السرعة (عقدة)</label><input id="voyageSpeed" type="number" min="0.5" max="60" step="0.5" value="10" class="w-full rounded-lg p-2 text-slate-900 text-sm" />
+            <div class="bg-[#1e4587] rounded-xl p-3 space-y-2 border border-sky-400/30">
+                <div class="flex justify-between"><span>الانطلاق</span><b id="voyageOriginText">--</b></div>
+                <div class="flex justify-between"><span>الوجهة</span><b id="voyageDestinationText">--</b></div>
+                <div class="flex justify-between"><span>المسافة</span><b id="voyageDistanceText">--</b></div>
+                <div class="flex justify-between"><span>الاتجاه</span><b id="voyageBearingText">--</b></div>
+                <div class="flex justify-between"><span>الزمن</span><b id="voyageEtaText">--</b></div>
+            </div>
+            <button onclick="app.createVoyageOrder()" class="w-full bg-green-600 font-black py-2.5 rounded-xl">حفظ</button>
+            <button onclick="app.startVoyageTracking()" class="w-full bg-cyan-700 font-bold py-2.5 rounded-xl">بدء المتابعة GPS</button>
+            <button onclick="app.cancelVoyage()" class="w-full bg-slate-700 font-bold py-2 rounded-xl">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<div id="sailBar" style="bottom: calc(92px + var(--sab));">
+    <div id="sailInfo" class="sail-info hidden"></div>
+    <button id="sailGoBtn" onclick="app.startSailFromMeasure()" class="sail-btn sail-go hidden"><i class="fa-solid fa-ship"></i><span>إبحار</span></button>
+    <button id="sailStopBtn" onclick="app.stopSail()" class="sail-btn sail-stop hidden"><i class="fa-solid fa-stop"></i><span>إيقاف الإبحار</span></button>
+</div>
+
+<div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[92%] max-w-xs"></div>
+
+<script src="color.js"></script>
+
+<script>
+const app = {
+    /* ================= الخصائص ================= */
+    map: null,
+    baseLayers: {},
+    currentBaseMap: 'ocean',
+    currentTheme: 'sea',
+    THEMES: ['sea', 'night'],
+    markerLayerGroup: null,
+    measureLayerGroup: null,
+    trackLayerGroup: null,
+    headingLayerGroup: null,
+    headingLine: null,
+    currentHeadingDeg: null,
+    pubgDisplayDeg: 0,
+    uploadedMaps: {},
+    refPoint: [21.008971, 39.255416],
+    homePort: [21.008971, 39.255416],
+    compassActive: false,
+    compassRotation: 0,
+    markerIdCounter: 0,
+    customMarkers: {},
+    savedRoutes: {},
+    voyageSelecting: false,
+    voyageDestination: null,
+    voyageOrigin: null,
+    activeVoyage: null,
+    voyageLine: null,
+    voyageArrivalWarned: false,
+    sailRoute: null,
+    sailIndex: 0,
+    sailMarkers: [],
+    arrowRot: null,
+    lastFix: null,
+    routeLayerGroup: null,
+    savedRouteLayers: {},
+    userLocationMarker: null,
+    userAccuracyCircle: null,
+    currentUserLatLng: null,
+    smoothSpeedMs: null,
+    wakeLock: null,
+    measureActive: false,
+    measurePoints: [],
+    measureLine: null,
+    homeLine: null,
+    hudPending: false,
+    trackActive: false,
+    trackPoints: [],
+    trackLine: null,
+    liveWatchId: null,
+    gpsActive: false,
+    autoFollow: true,
+    _audioCtx: null,
+
+    ROUTE_PALETTE: ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#f032e6','#469990','#9a6324','#42d4f4','#dcbeff','#000075','#800000'],
+    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal'],
+
+    /* ================= التهيئة ================= */
+    init() {
+        this.buildPubgCompass();
+        this.loadThemePreference();
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            if (splash) { splash.style.opacity = '0'; setTimeout(() => splash.remove(), 500); }
+        }, 3500);
+        this.initMap();
+        this.loadFromLocalStorage();
+        this.addMockMapElements();
+        this.loadTrack();
+        this.updateBaseMapButtons();
+        this.updateHud();
+        this.updateHeadingLine();
+        this.restoreUploadedMaps().catch(e => console.warn('Restore maps:', e));
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e));
+        this.requestWakeLock();
+        const v = document.getElementById('voyageSpeed');
+        if (v) v.addEventListener('input', () => this.updateVoyageDetails());
+        document.querySelectorAll('.modal-overlay').forEach(ov => {
+            ov.addEventListener('click', (e) => { if (e.target === ov) this.closeAllModals(); });
+        });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.requestWakeLock(); });
+        window.addEventListener('resize', () => this.updatePubgCompass(this.pubgDisplayDeg, false));
+    },
+
+    buildPubgCompass() {
+        const strip = document.getElementById('pubgCompassStrip');
+        if (!strip) return;
+        const cardinals = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+        let html = '';
+        for (let deg = -180; deg <= 540; deg += 5) {
+            const norm = ((deg % 360) + 360) % 360;
+            const isCardinal = norm % 90 === 0;
+            const isInter = norm % 45 === 0 && !isCardinal;
+            const isMajor = norm % 15 === 0;
+            const label = cardinals[norm] || (isMajor ? String(norm) : '');
+            const cls = [
+                'pubg-tick',
+                isCardinal ? 'cardinal' : '',
+                norm === 0 ? 'north' : '',
+                isInter ? 'intercardinal' : '',
+                isMajor ? 'major' : ''
+            ].filter(Boolean).join(' ');
+            html += `<div class="${cls}"><span class="pubg-tick-label">${label}</span><span class="pubg-tick-mark"></span></div>`;
+        }
+        strip.innerHTML = html;
+        this.updatePubgCompass(0, false);
+    },
+
+    getCardinalShort(deg) {
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+    },
+
+    updatePubgCompass(deg, smooth = true) {
+        const strip = document.getElementById('pubgCompassStrip');
+        const win = document.getElementById('pubgCompassWindow');
+        const readout = document.getElementById('pubgCompassDeg');
+        if (!strip || !win) return;
+
+        const target = ((deg % 360) + 360) % 360;
+        if (!smooth) {
+            this.pubgDisplayDeg = target;
+        } else {
+            const cur = ((this.pubgDisplayDeg % 360) + 360) % 360;
+            const diff = ((target - cur + 540) % 360) - 180;
+            this.pubgDisplayDeg += diff;
+        }
+
+        const wrapped = ((this.pubgDisplayDeg % 360) + 360) % 360;
+        const pxPerDeg = 24 / 5; // 4.8px per degree
+        const indexOffset = (wrapped + 180) * pxPerDeg + 12;
+        const translateX = (win.clientWidth / 2) - indexOffset;
+
+        strip.style.transition = smooth ? 'transform 0.14s ease-out' : 'none';
+        strip.style.transform = `translate3d(${translateX.toFixed(1)}px, 0, 0)`;
+
+        if (readout) {
+            const rounded = Math.round(wrapped) % 360;
+            readout.textContent = `${rounded}° ${this.getCardinalShort(rounded)}`;
+        }
+    },
+
+    loadThemePreference() {
+        try {
+            const saved = localStorage.getItem('redsea_theme');
+            if (this.THEMES.includes(saved)) this.currentTheme = saved;
+        } catch (e) {}
+        this.applyTheme(false);
+    },
+
+    setTheme(theme, notify = true) {
+        if (!this.THEMES.includes(theme)) return;
+        const changed = this.currentTheme !== theme;
+        this.currentTheme = theme;
+        try { localStorage.setItem('redsea_theme', this.currentTheme); } catch (e) {}
+        this.applyTheme(notify && changed);
+    },
+
+    cycleTheme() {
+        const idx = this.THEMES.indexOf(this.currentTheme);
+        this.setTheme(this.THEMES[(idx + 1) % this.THEMES.length], true);
+    },
+applyTheme(notify = true) {
+    document.body.classList.remove('theme-night');
+    if (this.currentTheme === 'night') document.body.classList.add('theme-night');
+
+    const labels = { sea: 'بحري', night: 'ليلي ملاحي' };
+    const toasts = { sea: '🌊 تم تفعيل الثيم البحري', night: '🔴 تم تفعيل الوضع الليلي الملاحي' };
+    const colors = { sea: '#1e3a6e', night: '#1f0808' };
+
+    const badge = document.getElementById('currentThemeBadge');
+    if (badge) badge.textContent = labels[this.currentTheme] || 'بحري';
+
+    // ✅ جديد: تحديث أيقونة زر الثيم في الشاشة الرئيسية
+    const icon = document.getElementById('themeBtnIcon');
+    if (icon) {
+        icon.className = this.currentTheme === 'night'
+            ? 'fa-solid fa-sun text-lg'   // في الوضع الليلي → اضغط للعودة للبحري
+            : 'fa-solid fa-moon text-lg';  // في الوضع البحري → اضغط للوضع الليلي
+    }
+
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    if (themeToggleBtn) {
+        themeToggleBtn.classList.add('circle-active');
+        themeToggleBtn.setAttribute('aria-label', this.currentTheme === 'night'
+            ? 'التبديل إلى الثيم البحري'
+            : 'التبديل إلى الثيم الليلي الملاحي');
+        themeToggleBtn.setAttribute('title', this.currentTheme === 'night'
+            ? 'العودة إلى الثيم البحري'
+            : 'التبديل إلى الثيم الليلي الملاحي');
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', colors[this.currentTheme] || '#1e3a6e');
+    if (this.map) setTimeout(() => this.map.invalidateSize(), 60);
+    this.updateHeadingLine();
+    this.updateHud();
+    if (notify) this.showToast(toasts[this.currentTheme]);
+},
+
+    destinationFromBearing(lat, lng, bearingDeg, distanceMeters) {
+        const R = 6378137;
+        const brng = (bearingDeg % 360 + 360) % 360 * Math.PI / 180;
+        const lat1 = lat * Math.PI / 180;
+        const lon1 = lng * Math.PI / 180;
+        const dR = distanceMeters / R;
+        const lat2 = Math.asin(
+            Math.sin(lat1) * Math.cos(dR) +
+            Math.cos(lat1) * Math.sin(dR) * Math.cos(brng)
+        );
+        const lon2 = lon1 + Math.atan2(
+            Math.sin(brng) * Math.sin(dR) * Math.cos(lat1),
+            Math.cos(dR) - Math.sin(lat1) * Math.sin(lat2)
+        );
+        return [lat2 * 180 / Math.PI, ((lon2 * 180 / Math.PI + 540) % 360) - 180];
+    },
+
+    updateHeadingLine() {
+        if (!this.map || !this.headingLayerGroup) return;
+        const c = this.map.getCenter();
+        const origin = this.currentUserLatLng ? [...this.currentUserLatLng] : [...this.refPoint];
+        let bearing = this.currentHeadingDeg;
+        if (bearing == null || isNaN(bearing)) {
+            const st = this.sailRoute ? this.getNavTarget() : null;
+            bearing = st ? this.calculateBearing(origin[0], origin[1], st[0], st[1]) : this.calculateBearing(origin[0], origin[1], c.lat, c.lng);
+        }
+        const spanMeters = Math.max(250, Math.min(25000, this.map.getBounds().getNorthEast().distanceTo(this.map.getBounds().getSouthWest()) * 0.45));
+        const endPt = this.destinationFromBearing(origin[0], origin[1], bearing, spanMeters);
+        const isNight = this.currentTheme === 'night';
+        const color = isNight ? '#ef4444' : '#0284c7';
+
+        if (!this.headingLine) {
+            this.headingLine = L.polyline([origin, endPt], {
+                color, weight: 3, opacity: 0.88, dashArray: '8, 6', interactive: false
+            }).addTo(this.headingLayerGroup);
+        } else {
+            this.headingLine.setLatLngs([origin, endPt]).setStyle({ color });
+        }
+    },
+
+    setGpsVisualState(active) {
+        const isPlainSea = !document.body.classList.contains('theme-night');
+        document.querySelectorAll('.gps-btn-ref').forEach(btn => {
+            btn.classList.toggle('bg-[#38b000]', active);
+            btn.classList.toggle('gps-on', active);
+            btn.classList.toggle('btn-grey-sq', !active && isPlainSea);
+        });
+    },
+
+    showToast(msg) {
+        const box = document.getElementById('toastBox');
+        if (!box) return;
+        const d = document.createElement('div');
+        d.className = 'bg-[#122b54] text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg border border-white/30 text-center';
+        d.textContent = msg;
+        d.style.transition = 'opacity .3s';
+        box.appendChild(d);
+        setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 320); }, 2200);
+    },
+
+    async requestWakeLock() {
+        if ('wakeLock' in navigator) { try { this.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    },
+
+    _getAudioCtx() {
+        if (!this._audioCtx) {
+            try { this._audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+        }
+        if (this._audioCtx && this._audioCtx.state === 'suspended') this._audioCtx.resume().catch(() => {});
+        return this._audioCtx;
+    },
+
+    playProximityAlert() {
+        const ac = this._getAudioCtx();
+        if (!ac) return;
+        try {
+            const osc = ac.createOscillator(), g = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ac.currentTime);
+            g.gain.setValueAtTime(0.2, ac.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.6);
+            osc.connect(g); g.connect(ac.destination);
+            osc.start(); osc.stop(ac.currentTime + 0.6);
+            osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch (e) {} };
+        } catch (e) {}
+    },
+
+    esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); },
+    fmtDist(m) { return `${(m / 1000).toFixed(2)} كم (${(m / 1852).toFixed(2)} نم)`; },
+    _show(id) { const el = document.getElementById(id); if (el) { el.classList.remove('hidden'); el.classList.add('flex'); } },
+    _hide(id) { const el = document.getElementById(id); if (el) { el.classList.remove('flex'); el.classList.add('hidden'); } },
+
+    normalizeRoute(route) {
+        if (Array.isArray(route)) return { points: route, color: null };
+        if (route && Array.isArray(route.points)) return { points: route.points, color: route.color || null };
+        return { points: [], color: null };
+    },
+
+    getNextRouteColor(exclude) {
+        const used = Object.values(this.savedRoutes).map(r => (r && r.color) || '').filter(c => c && c !== exclude);
+        for (const c of this.ROUTE_PALETTE) if (!used.includes(c)) return c;
+        return this.ROUTE_PALETTE[Math.floor(Math.random() * this.ROUTE_PALETTE.length)];
+    },
+
+    pathLength(points) {
+        if (points && !Array.isArray(points) && Array.isArray(points.points)) points = points.points;
+        if (!Array.isArray(points)) return 0;
+        let total = 0;
+        for (let i = 0; i < points.length - 1; i++) total += this.map.distance(points[i], points[i + 1]);
+        return total;
+    },
+
+    scheduleHudUpdate() {
+        if (this.hudPending) return;
+        this.hudPending = true;
+        requestAnimationFrame(() => {
+            this.updateHud();
+            this.updateHeadingLine();
+            this.updateRemainingDistanceToCenter();
+            this.hudPending = false;
+        });
+    },
+
+    initMap() {
+        this.map = L.map('map', { center: [21.008971, 39.255416], zoom: 12, zoomControl: false, attributionControl: false, preferCanvas: true });
+        const oceanOpts = { maxZoom: 17, maxNativeZoom: 13 };
+        const imgOpts = { maxZoom: 17, maxNativeZoom: 17 };
+        this.baseLayers = {
+            ocean: L.layerGroup([
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', oceanOpts),
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}', oceanOpts)
+            ]),
+            satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', imgOpts)
+        };
+        let savedBase = null;
+        try { savedBase = localStorage.getItem('redsea_basemap'); } catch (e) {}
+        this.currentBaseMap = savedBase === 'satellite' ? 'satellite' : 'ocean';
+        this.baseLayers[this.currentBaseMap].addTo(this.map);
+        this.headingLayerGroup = L.featureGroup().addTo(this.map);
+        this.markerLayerGroup = L.featureGroup().addTo(this.map);
+        this.measureLayerGroup = L.featureGroup().addTo(this.map);
+        this.trackLayerGroup = L.featureGroup().addTo(this.map);
+        this.routeLayerGroup = L.featureGroup().addTo(this.map);
+        this.map.on('move', () => this.scheduleHudUpdate());
+        this.map.on('zoomend', () => this.scheduleHudUpdate());
+        this.map.on('moveend', () => {
+            this.scheduleHudUpdate();
+        });
+        this.map.on('dragstart', () => { if (this.gpsActive) this.autoFollow = false; });
+        this.map.on('click', (e) => this.handleMapClick(e));
+    },
+
+    updateRemainingDistanceToCenter() {
+        if (!this.map) return;
+        const target = this.getNavTarget();
+        let meters = null;
+        let label = '0.00 كم';
+        if (this.currentUserLatLng && target) {
+            meters = this.map.distance(this.currentUserLatLng, target);
+            if (this.sailRoute) meters += this.pathLength(this.sailRoute.slice(this.sailIndex));
+            label = `${(meters / 1000).toFixed(2)} كم`;
+        } else if (this.currentUserLatLng) {
+            const c = this.map.getCenter();
+            meters = this.map.distance(this.currentUserLatLng, [c.lat, c.lng]);
+            label = `${(meters / 1000).toFixed(2)} كم`;
+        } else {
+            label = target ? 'بانتظار GPS' : '0.00 كم';
+        }
+        document.querySelectorAll('.rem-dist-ref').forEach(el => { el.textContent = label; });
+        this.updateEta(meters, !!target);
+    },
+
+    updateEta(meters, hasVoyage) {
+        let text = '--';
+        if (meters != null && isFinite(meters)) {
+            if (meters <= 30) {
+                text = 'وصلت';
+            } else {
+                let speedMs = 0, planned = false;
+                if (this.smoothSpeedMs != null && this.smoothSpeedMs >= 0.5) speedMs = this.smoothSpeedMs;
+                else if (hasVoyage && this.activeVoyage && this.activeVoyage.speedKnots > 0) { speedMs = this.activeVoyage.speedKnots * 1852 / 3600; planned = true; }
+                if (speedMs > 0) {
+                    const secs = meters / speedMs;
+                    const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+                    const dur = h > 0 ? `${h} س ${m} د` : `${Math.max(1, m)} د`;
+                    const arrive = new Date(Date.now() + secs * 1000).toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
+                    text = `${dur} • ${arrive}${planned ? ' (تقدير)' : ''}`;
+                }
+            }
+        }
+        document.querySelectorAll('.eta-text-ref').forEach(el => { el.textContent = text; });
+    },
+
+    updateBaseMapButtons() {
+        ['ocean','satellite','uploaded'].forEach(t => {
+            const btn = document.getElementById(`btn-${t}`);
+            if (!btn) return;
+            const on = t === this.currentBaseMap;
+            btn.classList.toggle('bg-[#1e4587]', on);
+            btn.classList.toggle('border-sky-300', on);
+            btn.classList.toggle('bg-[#848991]', !on);
+            btn.classList.toggle('border-transparent', !on);
+        });
+    },
+
+    switchBaseMap(type) {
+        if (this.currentBaseMap === type) return;
+
+        if (type === 'uploaded') {
+            const vis = Object.values(this.uploadedMaps).filter(m => m.visible);
+            if (vis.length === 0) {
+                this.showToast('⚠️ لا توجد خرائط مرفوعة — ارفع ملفاً أولاً');
+                return;
+            }
+        }
+
+        const cur = this.baseLayers[this.currentBaseMap];
+        if (cur && this.map.hasLayer(cur)) this.map.removeLayer(cur);
+
+        if (this.currentBaseMap === 'uploaded') {
+            Object.values(this.uploadedMaps).forEach(m => {
+                if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+            });
+        }
+
+        this.currentBaseMap = type;
+
+        if (type !== 'uploaded') {
+            this.baseLayers[type].addTo(this.map);
+        } else {
+            Object.values(this.uploadedMaps).forEach(m => {
+                if (m.visible && m.layer && !this.map.hasLayer(m.layer)) m.layer.addTo(this.map);
+            });
+            this.fitUploadedBounds();
+        }
+
+        try { localStorage.setItem('redsea_basemap', type); } catch (e) {}
+        this.updateBaseMapButtons();
+        const names = { ocean: 'خريطة الأعماق', satellite: 'القمر الصناعي', uploaded: 'الخريطة المرفوعة' };
+        this.showToast(`🗺️ ${names[type]}`);
+        this.closeMpUploadModal();
+    },
+
+    fitUploadedBounds() {
+        let bounds = null;
+        Object.values(this.uploadedMaps).forEach(m => {
+            if (!m.visible || !m.layer || !m.layer.getBounds) return;
+            try {
+                const b = m.layer.getBounds();
+                if (b && b.isValid()) bounds = bounds ? bounds.extend(b) : b;
+            } catch (e) {}
+        });
+        if (bounds && bounds.isValid()) this.map.fitBounds(bounds, { padding: [40, 40] });
+    },
+
+    ensureUploadedModeValid() {
+        if (this.currentBaseMap !== 'uploaded') return;
+        const vis = Object.values(this.uploadedMaps).filter(m => m.visible);
+        if (vis.length === 0) {
+            this.showToast('🌊 عودة لخريطة الأعماق');
+            this.currentBaseMap = 'ocean';
+            this.baseLayers.ocean.addTo(this.map);
+            this.updateBaseMapButtons();
+        }
+    },
+
+    saveToLocalStorage() {
+        try {
+            const markersData = {};
+            Object.keys(this.customMarkers).forEach(id => {
+                const m = this.customMarkers[id];
+                const ll = m.marker.getLatLng();
+                markersData[id] = { lat: ll.lat, lng: ll.lng, label: m.label, icon: m.icon, color: m.color || null, category: m.category || null };
+            });
+            localStorage.setItem('redsea_markers', JSON.stringify(markersData));
+            localStorage.setItem('redsea_routes', JSON.stringify(this.savedRoutes));
+        } catch (e) {}
+    },
+
+    loadFromLocalStorage() {
+        const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+
+        const savedMarkers = read('redsea_markers');
+        if (savedMarkers && typeof savedMarkers === 'object') {
+            Object.keys(savedMarkers).forEach(id => {
+                try {
+                    const it = savedMarkers[id];
+                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null, it.category || null);
+                } catch (e) { console.warn('marker', e); }
+            });
+        }
+
+        const savedRoutes = read('redsea_routes');
+        if (savedRoutes && typeof savedRoutes === 'object') {
+            Object.keys(savedRoutes).forEach(name => {
+                try {
+                    const r = this.normalizeRoute(savedRoutes[name]);
+                    if (!r.color) r.color = this.getNextRouteColor(name);
+                    this.savedRoutes[name] = r;
+                    this.addSavedRouteLayer(name, r);
+                } catch (e) { console.warn('route', e); }
+            });
+        }
+
+        const savedHome = read('redsea_homeport');
+        if (Array.isArray(savedHome) && savedHome.length === 2 && savedHome.every(Number.isFinite)) this.homePort = savedHome;
+
+        try {
+            const savedVoyage = read('redsea_active_voyage');
+            if (savedVoyage && Array.isArray(savedVoyage.destination) && Array.isArray(savedVoyage.origin)) {
+                this.activeVoyage = savedVoyage;
+                this.voyageOrigin = savedVoyage.origin;
+                this.voyageDestination = savedVoyage.destination;
+                if (Array.isArray(savedVoyage.waypoints) && savedVoyage.waypoints.length > 1) {
+                    this.sailRoute = savedVoyage.waypoints;
+                    this.sailIndex = Math.min(Math.max(0, savedVoyage.sailIndex || 0), savedVoyage.waypoints.length - 1);
+                }
+                this.drawVoyageRoute();
+                this.updateSailBar();
+            }
+        } catch (e) { console.warn('voyage', e); }
+
+        const ids = Object.keys(this.customMarkers).map(Number).filter(n => !isNaN(n));
+        if (ids.length) this.markerIdCounter = Math.max(this.markerIdCounter, ...ids);
+    },
+
+    addSavedRouteLayer(name, route) {
+        const r = this.normalizeRoute(route);
+        const pts = r.points;
+        if (!pts || pts.length < 2) return;
+        if (this.savedRouteLayers[name]) this.measureLayerGroup.removeLayer(this.savedRouteLayers[name]);
+        const color = r.color || '#ffd100';
+        this.savedRouteLayers[name] = L.polyline(pts, { color, weight: 4, opacity: 0.9 })
+            .bindPopup(`<b style="color:${color}">مسار: ${this.esc(name)}</b><br>الطول: ${this.fmtDist(this.pathLength(pts))}`)
+            .addTo(this.measureLayerGroup);
+    },
+
+    setHomePortHere() {
+        const c = this.map.getCenter();
+        this.homePort = [c.lat, c.lng];
+        try { localStorage.setItem('redsea_homeport', JSON.stringify(this.homePort)); } catch (e) {}
+        this.showToast(`⚓ المرسى: ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`);
+        this.closeMenu();
+    },
+
+    loadTrack() {
+        try {
+            const t = JSON.parse(localStorage.getItem('redsea_track'));
+            if (Array.isArray(t) && t.length > 1) {
+                this.trackPoints = t;
+                this.trackLine = L.polyline(t, { color: '#00bcd4', weight: 4 }).addTo(this.trackLayerGroup);
+            }
+        } catch (e) {}
+    },
+
+    toggleTrackRecording() {
+        const btn = document.getElementById('trackBtn');
+        if (!this.trackActive) {
+            if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+            this.trackActive = true;
+            this.trackPoints = [];
+            if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
+            btn.classList.add('circle-active');
+            if (!this.gpsActive) {
+                this.gpsActive = true;
+                this.setGpsVisualState(true);
+                this.startLiveNavigation();
+            }
+            this.showToast('🟢 بدأ التسجيل');
+        } else {
+            this.trackActive = false;
+            btn.classList.remove('circle-active');
+            if (this.trackPoints.length > 1) try { localStorage.setItem('redsea_track', JSON.stringify(this.trackPoints)); } catch (e) {}
+            this.showToast(`⏹️ إيقاف — الطول: ${this.fmtDist(this.pathLength(this.trackPoints))}`);
+        }
+    },
+
+    addMockMapElements() {
+        let seeded = false;
+        try { seeded = localStorage.getItem('redsea_seeded') === '1'; } catch (e) {}
+        if (seeded) return;
+        if (Object.keys(this.customMarkers).length > 0) {
+            try { localStorage.setItem('redsea_seeded', '1'); } catch (e) {}
+            return;
+        }
+        this.addEditableMarker([21.020, 39.270], 'حريد', '🐟', false);
+        this.addEditableMarker([21.008971, 39.255416], 'المرسى', '⚓', false);
+        this.addEditableMarker([21.050, 39.230], 'منطقة خطر', '*', false);
+        this.saveToLocalStorage();
+        try { localStorage.setItem('redsea_seeded', '1'); } catch (e) {}
+    },
+
+    updateHud() {
+        if (!this.map) return;
+        const c = this.map.getCenter();
+        const latStr = `${Math.abs(c.lat).toFixed(6)} ${c.lat >= 0 ? 'ش' : 'ج'}`;
+        const lngStr = `${Math.abs(c.lng).toFixed(6)} ${c.lng >= 0 ? 'ق' : 'غ'}`;
+        const d = this.map.distance(this.refPoint, [c.lat, c.lng]);
+        const b = Math.round(this.calculateBearing(this.refPoint[0], this.refPoint[1], c.lat, c.lng));
+        const activeBearing = (this.currentHeadingDeg != null && !isNaN(this.currentHeadingDeg)) ? Math.round(this.currentHeadingDeg) : b;
+        const distStr = `${(d / 1000).toFixed(2)} كلم • ${(d / 1852).toFixed(2)} نم`;
+        const bearingStr = `${activeBearing}°`;
+
+        document.querySelectorAll('.pill-lat-ref').forEach(el => { el.textContent = latStr; });
+        document.querySelectorAll('.pill-lng-ref').forEach(el => { el.textContent = lngStr; });
+        document.querySelectorAll('.pill-dist-ref').forEach(el => { el.textContent = distStr; });
+        document.querySelectorAll('.pill-bearing-ref').forEach(el => { el.textContent = bearingStr; });
+        const compassHeading = Number.isFinite(this.currentHeadingDeg) ? `${Math.round((this.currentHeadingDeg + 360) % 360)}°` : '--°';
+        document.querySelectorAll('.compass-degree-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${compassHeading}`; });
+
+        if (!this.compassActive) this.updatePubgCompass(activeBearing, false);
+        this.updateScale();
+    },
+
+    niceNumber(m) {
+        const pow = Math.pow(10, Math.floor(Math.log10(m)));
+        const f = m / pow;
+        const n = f >= 5 ? 5 : (f >= 2 ? 2 : 1);
+        return n * pow;
+    },
+
+    updateScale() {
+        const size = this.map.getSize();
+        if (!size.x) return;
+        const y = size.y / 2;
+        const p1 = this.map.containerPointToLatLng([0, y]);
+        const p2 = this.map.containerPointToLatLng([70, y]);
+        const m = this.map.distance(p1, p2);
+        if (!m || !isFinite(m)) return;
+        const nice = this.niceNumber(m);
+        const px = Math.max(20, Math.round(70 * nice / m));
+        document.getElementById('scaleLineBar').style.width = px + 'px';
+        document.getElementById('scaleLabelText').textContent = nice >= 1000 ? `${nice / 1000} كم` : `${nice} م`;
+    },
+
+    calculateBearing(lat1, lng1, lat2, lng2) {
+        const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+        const dL = toRad(lng2 - lng1);
+        const y = Math.sin(dL) * Math.cos(toRad(lat2));
+        const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dL);
+        return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    },
+
+    resetReferencePoint() {
+        const c = this.map.getCenter();
+        this.refPoint = [c.lat, c.lng];
+        this.showToast('📍 تم التصفير');
+        this.updateHud();
+        this.updateHeadingLine();
+    },
+
+    zoomIn() { this.map.zoomIn(); },
+    zoomOut() { this.map.zoomOut(); },
+
+    openMenu() { this.closeAllModals(); this._show('mainMenuModal'); },
+    closeMenu() { this._hide('mainMenuModal'); },
+    closeAllModals() { this.MODAL_IDS.forEach(id => this._hide(id)); },
+    closeSubModals() { ['locationsModal','safeRoutesModal','aboutModal','tidesModal','installGuideModal'].forEach(id => this._hide(id)); },
+
+    openTidesModal() { this.closeMenu(); this._show('tidesModal'); this.update7DaysTable(); },
+    openInstallGuideModal() { this.closeMenu(); this._show('installGuideModal'); },
+
+    calculateMoonPhase(date = new Date()) {
+        const nm = new Date(Date.UTC(2000, 0, 6, 18, 14, 0));
+        const sm = 29.530588853;
+        const dd = (date.getTime() - nm.getTime()) / 864e5;
+        const cy = dd / sm;
+        const pf = cy - Math.floor(cy);
+        const il = Math.round(((1 - Math.cos(pf * 2 * Math.PI)) / 2) * 100);
+        let n = '';
+        if (pf < 0.03 || pf > 0.97) n = 'محاق';
+        else if (pf < 0.22) n = 'هلال متزايد';
+        else if (pf < 0.28) n = 'تربيع أول';
+        else if (pf < 0.47) n = 'أحدب متزايد';
+        else if (pf < 0.53) n = 'بدر';
+        else if (pf < 0.72) n = 'أحدب متناقص';
+        else if (pf < 0.78) n = 'تربيع ثاني';
+        else n = 'هلال متناقص';
+        return { name: n, illumination: il + '%', fraction: pf };
+    },
+
+    springFactor(m) { return Math.abs(Math.cos(m.fraction * 2 * Math.PI)); },
+    fishingScore(m) {
+        const s = this.springFactor(m);
+        const l = s >= 0.8 ? 'ممتازة' : s >= 0.5 ? 'جيدة جداً' : s >= 0.25 ? 'جيدة' : 'متوسطة';
+        return { label: l, pct: Math.round(55 + 40 * s) };
+    },
+
+    calculateSunTimes(lat, lng, date = new Date()) {
+        const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+        const st = new Date(date.getFullYear(), 0, 0);
+        const doy = Math.floor((date - st) / 864e5);
+        const lh = lng / 15;
+        const ct = (t, sr) => {
+            const M = (0.9856 * t) - 3.289;
+            let L = M + (1.916 * Math.sin(toRad(M))) + (0.020 * Math.sin(toRad(2 * M))) + 282.634;
+            L = (L + 360) % 360;
+            let RA = toDeg(Math.atan(0.91764 * Math.tan(toRad(L))));
+            RA = (RA + 360) % 360;
+            RA += ((Math.floor(L / 90)) * 90 - (Math.floor(RA / 90)) * 90);
+            RA /= 15;
+            const sd = 0.39782 * Math.sin(toRad(L));
+            const cd = Math.cos(Math.asin(sd));
+            const ch = (Math.cos(toRad(90.833)) - (Math.sin(toRad(lat)) * sd)) / (Math.cos(toRad(lat)) * cd);
+            if (ch > 1 || ch < -1) return null;
+            let H = sr ? (360 - toDeg(Math.acos(ch))) : toDeg(Math.acos(ch));
+            H /= 15;
+            const T = H + RA - (0.06571 * t) - 6.622;
+            let UT = (T - lh) % 24;
+            if (UT < 0) UT += 24;
+            return UT;
+        };
+        const r = ct(doy + ((6 - lh) / 24), true);
+        const s = ct(doy + ((18 - lh) / 24), false);
+        const f = (u) => {
+            if (u === null) return '--:--';
+            const lo = -date.getTimezoneOffset() / 60;
+            const lt = (u + lo + 24) % 24;
+            const h = Math.floor(lt), m = Math.floor((lt - h) * 60);
+            const p = h >= 12 ? 'م' : 'ص';
+            const h12 = h % 12 || 12;
+            return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${p}`;
+        };
+        return { sunrise: f(r), sunset: f(s) };
+    },
+
+    calculateDailyTides(date = new Date()) {
+        const dn = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
+        const lo = Math.round(dn * 50.47) % 1440;
+        const h1 = (270 + lo) % 1440;
+        const l1 = (h1 + 371) % 1440;
+        const f = (m) => {
+            let h = Math.floor(m / 60) % 24;
+            const mi = Math.floor(m % 60);
+            const p = h >= 12 ? 'م' : 'ص';
+            h = h % 12 || 12;
+            return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')} ${p}`;
+        };
+        const s = this.springFactor(this.calculateMoonPhase(date));
+        const h = (0.4 + 0.5 * s).toFixed(1);
+        return { high1: f(h1), low1: f(l1), height: h };
+    },
+
+    async fetchDailyPressure(lat, lng) {
+        try {
+            const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pressure_msl&forecast_days=7&timezone=auto`);
+            if (!r.ok) throw new Error();
+            const d = await r.json();
+            const b = {};
+            d.hourly.time.forEach((t, i) => {
+                const day = t.slice(0, 10);
+                if (!b[day]) b[day] = [];
+                if (d.hourly.pressure_msl[i] != null) b[day].push(d.hourly.pressure_msl[i]);
+            });
+            const o = {};
+            Object.keys(b).forEach(k => { const v = b[k]; o[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; });
+            return o;
+        } catch (e) { return null; }
+    },
+
+    dayKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
+
+    async update7DaysTable() {
+        const c = this.map.getCenter();
+        const tb = document.getElementById('sevenDaysTidesTableBody');
+        tb.innerHTML = '<tr><td colspan="5" class="p-4 text-center">جاري الحساب...</td></tr>';
+        const p = await this.fetchDailyPressure(c.lat, c.lng);
+        const dn = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+        const td = new Date();
+        tb.innerHTML = '';
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(td); d.setDate(td.getDate() + i);
+            const dname = i === 0 ? 'اليوم' : dn[d.getDay()];
+            const g = d.toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long' });
+            const h = d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
+            const s = this.calculateSunTimes(c.lat, c.lng, d);
+            const m = this.calculateMoonPhase(d);
+            const ti = this.calculateDailyTides(d);
+            const sc = this.fishingScore(m);
+            const pr = p ? p[this.dayKey(d)] : null;
+            const pt = pr != null ? `${Math.round(pr)} hPa` : '-- hPa';
+            if (i === 0) document.getElementById('fishingRatingText').textContent = `${sc.label} (${sc.pct}%)`;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="p-2 font-bold text-cyan-300"><div>${dname}</div><div class="text-[9px] text-sky-300">${g}</div><div class="text-[9px] text-sky-400">${h}</div></td><td class="p-2"><div class="text-cyan-200 font-bold">مد: ${ti.high1} (≈${ti.height}م)</div><div class="text-sky-300">جزر: ${ti.low1}</div></td><td class="p-2 text-amber-300"><div>شروق: ${s.sunrise}</div><div>غروب: ${s.sunset}</div></td><td class="p-2"><div class="font-bold text-white">${m.name}</div><div class="text-[9px] text-cyan-300">إضاءة: ${m.illumination}</div></td><td class="p-2"><div class="font-bold text-emerald-300">${pt}</div><div class="text-[9px] text-amber-200">${sc.label} (${sc.pct}%)</div></td>`;
+            tb.appendChild(tr);
+        }
+        this.showToast('📅 تم التحديث');
+    },
+
+    iconGlyph(icon) {
+        if (icon === '*') return '<span class="text-red-500 font-black">*</span>';
+        if (icon === 'txt') return '🏷️';
+        return this.esc(icon);
+    },
+
+    openLocationsModal() {
+        this.closeMenu();
+        const c = document.getElementById('locationsListContainer');
+        c.innerHTML = '';
+        const mk = Object.keys(this.customMarkers);
+        const rk = Object.keys(this.savedRoutes);
+        if (mk.length === 0 && rk.length === 0) {
+            c.innerHTML = '<p class="text-center text-sky-200">لا توجد مواقع أو مسارات.</p>';
+        } else {
+            if (mk.length > 0) {
+                const s1 = document.createElement('div');
+                s1.className = 'font-bold text-amber-300 mb-1 text-xs';
+                s1.textContent = '📍 المواقع:';
+                c.appendChild(s1);
+                mk.forEach(k => {
+                    const m = this.customMarkers[k];
+                    const ll = m.marker.getLatLng();
+                    const d = document.createElement('div');
+                    d.className = 'bg-[#1e4587] p-2 rounded-xl flex justify-between items-center border border-white/25 mb-2';
+                    d.innerHTML = `<div><div class="font-bold text-white text-xs">${this.iconGlyph(m.icon)} ${this.esc(m.label)}</div><div class="text-[10px] text-sky-200">${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)}</div></div><button onclick="app.jumpToLocation(${ll.lat}, ${ll.lng})" class="bg-[#38b000] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">عرض</button>`;
+                    c.appendChild(d);
+                });
+            }
+            if (rk.length > 0) {
+                const s2 = document.createElement('div');
+                s2.className = 'font-bold text-cyan-300 mt-3 mb-1 text-xs';
+                s2.textContent = '📏 المسارات:';
+                c.appendChild(s2);
+                rk.forEach(name => {
+                    const r = this.normalizeRoute(this.savedRoutes[name]);
+                    const pts = r.points;
+                    const color = r.color || '#ffd100';
+                    const d = document.createElement('div');
+                    d.className = 'bg-[#1e4587] p-2 rounded-xl flex justify-between items-center border border-white/25 mb-2';
+                    d.innerHTML = `<div class="flex items-center gap-2"><input type="color" value="${color}" data-name="${this.esc(name)}" onchange="app.changeRouteColor(this.dataset.name, this.value)" class="w-7 h-7 rounded border-0 bg-transparent cursor-pointer p-0" title="تغيير اللون" /><div><div class="font-bold text-white text-xs"><i class="fa-solid fa-route" style="color:${color}"></i> ${this.esc(name)}</div><div class="text-[10px] text-sky-200">الطول: ${this.fmtDist(this.pathLength(pts))}</div></div></div><div class="flex gap-1"><button data-name="${this.esc(name)}" onclick="app.jumpToRoute(this.dataset.name)" class="bg-[#38b000] text-white px-2 py-1 rounded-lg text-[11px] font-bold">عرض</button><button data-name="${this.esc(name)}" onclick="app.deleteRoute(this.dataset.name)" class="bg-red-600 text-white px-2 py-1 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-trash"></i></button></div>`;
+                    c.appendChild(d);
+                });
+            }
+        }
+        this._show('locationsModal');
+    },
+
+    changeRouteColor(name, color) {
+        const r = this.normalizeRoute(this.savedRoutes[name]);
+        r.color = color;
+        this.savedRoutes[name] = r;
+        this.saveToLocalStorage();
+        if (this.savedRouteLayers[name]) this.savedRouteLayers[name].setStyle({ color });
+        this.showToast(`🎨 تم تغيير اللون`);
+    },
+
+    jumpToLocation(lat, lng) { this.closeSubModals(); this.map.setView([lat, lng], 15); this.showToast('🎯 تم الانتقال'); },
+    jumpToRoute(name) {
+        const r = this.normalizeRoute(this.savedRoutes[name]);
+        if (r.points && r.points.length > 0) { this.closeSubModals(); this.map.fitBounds(r.points, { padding: [40, 40] }); this.showToast(`🎯 ${name}`); }
+    },
+    deleteRoute(name) {
+        if (confirm(`حذف "${name}"؟`)) {
+            delete this.savedRoutes[name];
+            if (this.savedRouteLayers[name]) { this.measureLayerGroup.removeLayer(this.savedRouteLayers[name]); delete this.savedRouteLayers[name]; }
+            this.saveToLocalStorage();
+            this.openLocationsModal();
+            this.showToast('🗑️ محذوف');
+        }
+    },
+
+    openSafeRoutesModal() { this.closeMenu(); this._show('safeRoutesModal'); },
+
+    returnToHomePort() {
+        this.closeMenu();
+        const sp = this.userLocationMarker ? this.userLocationMarker.getLatLng() : this.map.getCenter();
+        if (this.homeLine) this.measureLayerGroup.removeLayer(this.homeLine);
+        this.homeLine = L.polyline([[sp.lat, sp.lng], this.homePort], { color: '#16a34a', weight: 4, dashArray: '8, 8' }).addTo(this.measureLayerGroup);
+        const d = this.map.distance([sp.lat, sp.lng], this.homePort);
+        const b = this.calculateBearing(sp.lat, sp.lng, this.homePort[0], this.homePort[1]);
+        this.map.fitBounds([[sp.lat, sp.lng], this.homePort], { padding: [40, 40] });
+        this.showToast(`⚓ ${this.fmtDist(d)} • ${Math.round(b)}°`);
+    },
+
+    openAboutModal() { this.closeMenu(); this._show('aboutModal'); },
+
+    async copyCoords() {
+        const c = this.map.getCenter();
+        const t = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
+        try {
+            if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(t);
+            else {
+                const ta = document.createElement('textarea');
+                ta.value = t; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                document.body.appendChild(ta); ta.focus(); ta.select();
+                document.execCommand('copy'); document.body.removeChild(ta);
+            }
+            this.showToast('📋 تم النسخ');
+        } catch (e) { this.showToast(t); }
+    },
+
+    toggleCompass() {
+        if (this.compassActive) {
+            this.compassActive = false;
+            window.removeEventListener('deviceorientationabsolute', this.handleOrientation, true);
+            window.removeEventListener('deviceorientation', this.handleOrientation, true);
+            this.compassRotation = 0;
+            this.currentHeadingDeg = null;
+            this.updateHeadingLine();
+            this.scheduleHudUpdate();
+            this.showToast('🧭 تثبيت الشمال');
+        } else {
+            const start = () => {
+                this.compassActive = true;
+                const ev = ('ondeviceorientationabsolute' in window) ? 'deviceorientationabsolute' : 'deviceorientation';
+                window.addEventListener(ev, this.handleOrientation, true);
+                this.showToast('🧭 تم التفعيل');
+            };
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission().then(s => { if (s === 'granted') start(); else this.showToast('⚠️ مرفوض'); }).catch(() => this.showToast('⚠️ تعذر'));
+            } else start();
+        }
+    },
+
+    handleOrientation(e) {
+        let h = null;
+        if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+        else if (e.alpha != null) {
+            if (e.type !== 'deviceorientationabsolute' && e.absolute !== true) {
+                if (!app._relCompassWarned) { app._relCompassWarned = true; app.showToast('⚠️ جهازك لا يوفر بوصلة مطلقة'); }
+                return;
+            }
+            h = (360 - e.alpha) % 360;
+        }
+        if (h === null || isNaN(h)) return;
+        const ang = (window.screen && screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
+        h = ((h + ang) % 360 + 360) % 360;
+        app.currentHeadingDeg = h;
+        const t = -h;
+        const d = ((t - app.compassRotation + 540) % 360) - 180;
+        app.compassRotation += d;
+        app.updatePubgCompass(h, true);
+        app.scheduleHudUpdate();
+        if (app.userLocationMarker && app.compassActive) app.setArrowHeading(h);
+    },
+
+    openMpUploadModal() { this.renderUploadedMaps(); this._show('mpModal'); },
+    closeMpUploadModal() { this._hide('mpModal'); },
+
+    toggleMeasureTool() {
+        if (this.measureActive && this.measurePoints.length > 1) {
+            let n = Object.keys(this.savedRoutes).length + 1;
+            while (this.savedRoutes[`مسار ${n}`]) n++;
+            const name = prompt('اسم المسار المحفوظ (إلغاء = تجاهل):', `مسار ${n}`);
+            if (name && name.trim()) {
+                const cn = name.trim();
+                this.savedRoutes[cn] = { points: [...this.measurePoints], color: this.getNextRouteColor() };
+                this.saveToLocalStorage();
+                this.showToast(`💾 ${cn}`);
+            } else if (!confirm('⚠️ تجاهل المسار غير المحفوظ؟')) {
+                return;
+            }
+        }
+        this.measureActive = !this.measureActive;
+        const btn = document.getElementById('measureBtn');
+        this.measurePoints = []; this.measureLine = null; this.homeLine = null;
+        this.measureLayerGroup.clearLayers();
+        this.savedRouteLayers = {};
+        Object.keys(this.savedRoutes).forEach(name => this.addSavedRouteLayer(name, this.savedRoutes[name]));
+        if (this.measureActive) { btn.classList.add('circle-active'); this.showToast('📏 انقر لتحديد النقاط'); }
+        else { btn.classList.remove('circle-active'); this.showToast('📏 إيقاف'); }
+        this.updateSailBar();
+    },
+
+    handleMapClick(e) {
+        if (this.voyageSelecting) {
+            this.voyageDestination = [e.latlng.lat, e.latlng.lng];
+            this.activeVoyage = null;
+            this.sailRoute = null; this.sailIndex = 0;
+            this.voyageArrivalWarned = false;
+            try { localStorage.removeItem('redsea_active_voyage'); } catch (e) {}
+            this.voyageOrigin = this.currentUserLatLng ? [...this.currentUserLatLng] : (this.homePort ? [...this.homePort] : [this.map.getCenter().lat, this.map.getCenter().lng]);
+            this.voyageSelecting = false;
+            this.drawVoyageRoute();
+            this.updateVoyageDetails();
+            this._show('voyageModal');
+            this.showToast('📍 تم التحديد');
+            return;
+        }
+        if (!this.measureActive) return;
+        this.measurePoints.push([e.latlng.lat, e.latlng.lng]);
+        L.circleMarker(e.latlng, { radius: 6, color: '#fff', fillColor: '#ffd100', fillOpacity: 1, weight: 2 }).addTo(this.measureLayerGroup);
+        if (this.measurePoints.length > 1) {
+            if (this.measureLine) this.measureLayerGroup.removeLayer(this.measureLine);
+            this.measureLine = L.polyline(this.measurePoints, { color: '#ffd100', weight: 4, dashArray: '6, 6' }).addTo(this.measureLayerGroup);
+            this.showToast(`📏 ${this.fmtDist(this.pathLength(this.measurePoints))}`);
+        }
+        this.updateSailBar();
+    },
+
+    getNavTarget() {
+        if (this.sailRoute && this.sailRoute[this.sailIndex]) return this.sailRoute[this.sailIndex];
+        return this.voyageDestination;
+    },
+
+    updateSailBar() {
+        const bar = document.getElementById('sailBar');
+        if (!bar) return;
+        const go = document.getElementById('sailGoBtn');
+        const stop = document.getElementById('sailStopBtn');
+        const info = document.getElementById('sailInfo');
+        const canGo = this.measureActive && this.measurePoints.length >= 2;
+        const sailing = !!this.sailRoute;
+        go.classList.toggle('hidden', !canGo);
+        stop.classList.toggle('hidden', !sailing);
+        let txt = '';
+        if (canGo) txt = `${this.measurePoints.length} نقاط • ${this.fmtDist(this.pathLength(this.measurePoints))}`;
+        else if (sailing) txt = `⚓ متجه للنقطة ${Math.min(this.sailIndex + 1, this.sailRoute.length)} من ${this.sailRoute.length}`;
+        info.textContent = txt;
+        info.classList.toggle('hidden', !txt);
+        bar.classList.toggle('show', canGo || sailing);
+    },
+
+    startSailFromMeasure() {
+        if (this.measurePoints.length < 2) { this.showToast('⚠️ حدد نقطتين على الأقل'); return; }
+        const pts = this.measurePoints.map(p => [p[0], p[1]]);
+        this.sailRoute = pts;
+        this.sailIndex = 0;
+        this.voyageOrigin = [...pts[0]];
+        this.voyageDestination = [...pts[pts.length - 1]];
+        this.voyageArrivalWarned = false;
+        const m = this.pathLength(pts);
+        const b = this.calculateBearing(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+        this.activeVoyage = { name: 'إبحار', origin: [...pts[0]], destination: [...pts[pts.length - 1]], waypoints: pts, sailIndex: 0, speedKnots: 10, distanceMeters: m, bearing: b, createdAt: new Date().toISOString(), status: 'planned' };
+        try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) {}
+
+        this.measureActive = false;
+        const mb = document.getElementById('measureBtn'); if (mb) mb.classList.remove('circle-active');
+        this.measurePoints = []; this.measureLine = null; this.homeLine = null;
+        this.measureLayerGroup.clearLayers();
+        this.savedRouteLayers = {};
+        Object.keys(this.savedRoutes).forEach(name => this.addSavedRouteLayer(name, this.savedRoutes[name]));
+
+        this.drawVoyageRoute();
+        this.gpsActive = true;
+        this.autoFollow = true;
+        this.setGpsVisualState(true);
+        this.startLiveNavigation();
+        this.updateSailBar();
+        this.updateRemainingDistanceToCenter();
+        this.showToast(`⚓ بدأ الإبحار — ${this.fmtDist(m)}`);
+    },
+
+    stopSail() {
+        this.sailRoute = null; this.sailIndex = 0;
+        this.voyageDestination = null; this.voyageOrigin = null; this.activeVoyage = null;
+        this.voyageArrivalWarned = false;
+        if (this.routeLayerGroup) this.routeLayerGroup.clearLayers();
+        this.sailMarkers = [];
+        try { localStorage.removeItem('redsea_active_voyage'); } catch (e) {}
+        this.updateSailBar();
+        this.updateRemainingDistanceToCenter();
+        this.updateHeadingLine();
+        this.showToast('⏹️ تم إيقاف الإبحار');
+    },
+
+    updateSailMarkers() {
+        (this.sailMarkers || []).forEach((m, i) => {
+            if (!m) return;
+            const done = i < this.sailIndex, cur = i === this.sailIndex;
+            m.setStyle({ fillColor: done ? '#16a34a' : (cur ? '#ff2d55' : '#ffd100'), radius: cur ? 9 : 6 });
+        });
+    },
+
+    computeArrowHeading(lat, lng, hd, sp) {
+        let h = null;
+        if (hd != null && !isNaN(hd) && (sp == null || sp > 0.3)) h = hd;
+        if (this.lastFix) {
+            const d = this.map.distance(this.lastFix, [lat, lng]);
+            if (d >= 3) {
+                if (h == null) h = this.calculateBearing(this.lastFix[0], this.lastFix[1], lat, lng);
+                this.lastFix = [lat, lng];
+            }
+        } else this.lastFix = [lat, lng];
+        if (h == null && this.compassActive && this.currentHeadingDeg != null && !isNaN(this.currentHeadingDeg)) h = this.currentHeadingDeg;
+        if (h == null) {
+            const t = this.getNavTarget();
+            if (this.sailRoute && t) h = this.calculateBearing(lat, lng, t[0], t[1]);
+        }
+        if (h == null) h = this.arrowRot != null ? ((this.arrowRot % 360) + 360) % 360 : 0;
+        return h;
+    },
+
+    setArrowHeading(deg) {
+        if (deg == null || isNaN(deg)) return;
+        const cur = this.arrowRot == null ? deg : this.arrowRot;
+        const diff = ((deg - cur) % 360 + 540) % 360 - 180;
+        this.arrowRot = cur + diff;
+        const el = this.userLocationMarker && this.userLocationMarker.getElement && this.userLocationMarker.getElement();
+        const rot = el && el.querySelector('.nav-arrow-rot');
+        if (rot) rot.style.transform = `rotate(${this.arrowRot}deg)`;
+    },
+
+    beginVoyageSelection() {
+        if (this.measureActive) { this.measureActive = false; const b = document.getElementById('measureBtn'); if (b) b.classList.remove('circle-active'); }
+        this.voyageSelecting = true;
+        this._hide('voyageModal');
+        this.closeAllModals();
+        this.showToast('🧭 انقر على الوجهة');
+    },
+    closeVoyageModal() { this._hide('voyageModal'); },
+
+    drawVoyageRoute() {
+        if (!this.routeLayerGroup) return;
+        this.routeLayerGroup.clearLayers();
+        if (!this.voyageDestination || !this.voyageOrigin) return;
+        const pts = (this.sailRoute && this.sailRoute.length > 1) ? this.sailRoute : [this.voyageOrigin, this.voyageDestination];
+        this.voyageLine = L.polyline(pts, { color: '#ff2d55', weight: 5, dashArray: '10, 7' }).addTo(this.routeLayerGroup);
+        this.sailMarkers = [];
+        if (this.sailRoute && this.sailRoute.length > 1) {
+            this.sailRoute.forEach(pt => {
+                this.sailMarkers.push(L.circleMarker(pt, { radius: 6, color: '#fff', fillColor: '#ffd100', fillOpacity: 1, weight: 2 }).addTo(this.routeLayerGroup));
+            });
+            this.updateSailMarkers();
+        }
+        this.map.fitBounds(pts, { padding: [60, 60], maxZoom: 14 });
+    },
+
+    updateVoyageDetails() {
+        if (!this.voyageDestination || !this.voyageOrigin) return;
+        const d = this.map.distance(this.voyageOrigin, this.voyageDestination);
+        const b = this.calculateBearing(this.voyageOrigin[0], this.voyageOrigin[1], this.voyageDestination[0], this.voyageDestination[1]);
+        const s = document.getElementById('voyageSpeed');
+        const k = s ? Number(s.value) : 10;
+        const h = k > 0 ? (d / 1852) / k : 0;
+        const f = p => `${p[0].toFixed(5)}, ${p[1].toFixed(5)}`;
+        document.getElementById('voyageOriginText').textContent = f(this.voyageOrigin);
+        document.getElementById('voyageDestinationText').textContent = f(this.voyageDestination);
+        document.getElementById('voyageDistanceText').textContent = `${(d / 1852).toFixed(2)} نم`;
+        document.getElementById('voyageBearingText').textContent = `${Math.round(b)}°`;
+        document.getElementById('voyageEtaText').textContent = k > 0 ? `${Math.floor(h)} س ${Math.round((h % 1) * 60)} د` : '--';
+    },
+
+    createVoyageOrder() {
+        if (!this.voyageOrigin || !this.voyageDestination) { this.showToast('⚠️ حدد الوجهة'); return; }
+        const name = (document.getElementById('voyageName').value || 'رحلة').trim();
+        const k = Number(document.getElementById('voyageSpeed').value);
+        if (!name || !Number.isFinite(k) || k < 0.5 || k > 60) { this.showToast('⚠️ سرعة غير صحيحة'); return; }
+        const m = this.map.distance(this.voyageOrigin, this.voyageDestination);
+        const b = this.calculateBearing(this.voyageOrigin[0], this.voyageOrigin[1], this.voyageDestination[0], this.voyageDestination[1]);
+        this.activeVoyage = { name, origin: [...this.voyageOrigin], destination: [...this.voyageDestination], speedKnots: k, distanceMeters: m, bearing: b, createdAt: new Date().toISOString(), status: 'planned' };
+        try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) { this.showToast('⚠️ تعذر الحفظ'); return; }
+        this.drawVoyageRoute();
+        this.showToast(`⚓ ${name} — ${this.fmtDist(m)}`);
+        this.closeVoyageModal();
+    },
+
+    startVoyageTracking() {
+        if (!this.voyageDestination) { this.showToast('⚠️ حدد الوجهة'); return; }
+        if (!this.activeVoyage) this.createVoyageOrder();
+        if (!this.activeVoyage) return;
+        this.gpsActive = true;
+        this.autoFollow = false;
+        this.setGpsVisualState(true);
+        this.startLiveNavigation();
+        this.closeVoyageModal();
+        this.showToast('🟢 بدأت المتابعة');
+    },
+
+    cancelVoyage() {
+        this.voyageSelecting = false;
+        this.voyageDestination = null; this.voyageOrigin = null; this.activeVoyage = null;
+        this.sailRoute = null; this.sailIndex = 0;
+        this.voyageArrivalWarned = false;
+        if (this.routeLayerGroup) this.routeLayerGroup.clearLayers();
+        try { localStorage.removeItem('redsea_active_voyage'); } catch (e) {}
+        this.updateSailBar();
+        this.closeVoyageModal();
+        this.updateRemainingDistanceToCenter();
+        this.showToast('ألغي');
+    },
+
+    toggleGpsState() {
+        this.gpsActive = !this.gpsActive;
+        if (this.gpsActive) {
+            this.setGpsVisualState(true);
+            this.autoFollow = true;
+            this.startLiveNavigation();
+            this.showToast('🛰️ GPS مفعّل');
+        } else {
+            this.setGpsVisualState(false);
+            this.stopLiveNavigation();
+            this.showToast('🛰️ GPS موقوف');
+        }
+    },
+
+    /* ================= الملاحة الحية ================= */
+    startLiveNavigation() {
+        if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+        if (this.liveWatchId != null) return;
+        this.liveWatchId = navigator.geolocation.watchPosition(
+            (pos) => this.handlePositionUpdate(pos),
+            (err) => {
+                console.warn('GPS error', err);
+                if (err.code === 1) {
+                    this.showToast('⚠️ رفض إذن الموقع');
+                    this.gpsActive = false;
+                    this.setGpsVisualState(false);
+                }
+            },
+            { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
+        );
+    },
+
+    stopLiveNavigation() {
+        if (this.liveWatchId != null) {
+            navigator.geolocation.clearWatch(this.liveWatchId);
+            this.liveWatchId = null;
+        }
+    },
+
+    handlePositionUpdate(pos) {
+        const { latitude: lat, longitude: lng, accuracy, speed, heading } = pos.coords;
+        const ll = [lat, lng];
+        this.currentUserLatLng = ll;
+
+        const sp = (speed != null && !isNaN(speed)) ? speed : null;
+        if (sp != null) this.smoothSpeedMs = this.smoothSpeedMs == null ? sp : this.smoothSpeedMs * 0.7 + sp * 0.3;
+
+        if (!this.userLocationMarker) {
+            const icon = L.divIcon({
+                className: '',
+                html: `<div style="position:relative;width:40px;height:40px;">
+                    <div style="position:absolute;inset:0;border-radius:50%;background:rgba(56,176,0,0.18);border:2px solid #38b000;"></div>
+                    <div class="nav-arrow-rot" style="position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;transform:rotate(0deg);">
+                        <svg viewBox="0 0 24 24" style="width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6));">
+                            <polygon points="12,2 18,20 12,15 6,20" fill="#38b000" stroke="#fff" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+                </div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+            this.userLocationMarker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: false }).addTo(this.map);
+        } else {
+            this.userLocationMarker.setLatLng(ll);
+        }
+
+        const rad = Math.max(accuracy || 10, 5);
+        if (!this.userAccuracyCircle) {
+            this.userAccuracyCircle = L.circle(ll, { radius: rad, color: '#38b000', fillColor: '#38b000', fillOpacity: 0.12, weight: 1 }).addTo(this.map);
+        } else {
+            this.userAccuracyCircle.setLatLng(ll).setRadius(rad);
+        }
+
+        const h = this.computeArrowHeading(lat, lng, heading, sp);
+        this.setArrowHeading(h);
+        this.currentHeadingDeg = h;
+        this.updatePubgCompass(h, true);
+
+        if (this.trackActive) {
+            const last = this.trackPoints[this.trackPoints.length - 1];
+            if (!last || this.map.distance(last, ll) >= 5) {
+                this.trackPoints.push(ll);
+                if (!this.trackLine) this.trackLine = L.polyline(this.trackPoints, { color: '#00bcd4', weight: 4 }).addTo(this.trackLayerGroup);
+                else this.trackLine.setLatLngs(this.trackPoints);
+            }
+        }
+
+        if (this.sailRoute && this.sailIndex < this.sailRoute.length) {
+            const target = this.sailRoute[this.sailIndex];
+            const arriveR = Math.max(30, (this.smoothSpeedMs || 0) * 6, Math.min(accuracy || 0, 100));
+            if (this.map.distance(ll, target) < arriveR) {
+                this.sailIndex++;
+                this.updateSailMarkers();
+                if (this.sailIndex >= this.sailRoute.length) {
+                    if (!this.voyageArrivalWarned) {
+                        this.playProximityAlert();
+                        this.showToast('🎯 وصلت للهدف!');
+                        this.voyageArrivalWarned = true;
+                        setTimeout(() => { if (this.sailRoute && this.sailIndex >= this.sailRoute.length) this.stopSail(); }, 4000);
+                    }
+                } else {
+                    this.showToast(`🎯 النقطة التالية (${this.sailIndex + 1}/${this.sailRoute.length})`);
+                }
+                if (this.activeVoyage) {
+                    this.activeVoyage.sailIndex = this.sailIndex;
+                    try { localStorage.setItem('redsea_active_voyage', JSON.stringify(this.activeVoyage)); } catch (e) {}
+                }
+            }
+        } else if (this.voyageDestination && !this.voyageArrivalWarned) {
+            if (this.map.distance(ll, this.voyageDestination) < Math.max(30, (this.smoothSpeedMs || 0) * 6, Math.min(accuracy || 0, 100))) {
+                this.playProximityAlert();
+                this.showToast('🎯 وصلت للوجهة!');
+                this.voyageArrivalWarned = true;
+            }
+        }
+
+        if (this.autoFollow) this.map.panTo(ll, { animate: true, duration: 0.5 });
+
+        const speedKmh = ((this.smoothSpeedMs || 0) * 3.6).toFixed(1);
+        const course = Math.round(h) + '°';
+        document.querySelectorAll('.nav-speed-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-gauge text-cyan-700"></i> ${speedKmh} كم/س`; });
+        document.querySelectorAll('.nav-course-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${course}`; });
+
+        this.updateHud();
+        this.updateHeadingLine();
+        this.updateRemainingDistanceToCenter();
+    },
+
+    locateUser() {
+        if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+        if (!this.gpsActive) {
+            this.gpsActive = true;
+            this.setGpsVisualState(true);
+            this.startLiveNavigation();
+        }
+        this.autoFollow = true;
+        if (this.currentUserLatLng) {
+            this.map.setView(this.currentUserLatLng, Math.max(this.map.getZoom(), 14));
+            this.showToast('📍 موقعك');
+        } else {
+            this.map.setView(this.refPoint, 14);
+            this.showToast('📡 جاري تحديد الموقع...');
+        }
+    },
+
+    openSaveLocationPanel() {
+        const panel = document.getElementById('saveLocationPanel');
+        if (!panel) return;
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    },
+
+    closeSaveLocationPanel() {
+        const panel = document.getElementById('saveLocationPanel');
+        if (panel) panel.style.display = 'none';
+    },
+
+    saveMarkerCategory(categoryKey) {
+        const categories = {
+            fish: { icon: '🐟', name: 'سمكة' },
+            dive: { icon: '🤿', name: 'غوص' },
+            swim: { icon: '🏊', name: 'سباحة' },
+            fishing: { icon: '🎣', name: 'صيد' }
+        };
+        const category = categories[categoryKey];
+        if (!category) return;
+        const c = this.map.getCenter();
+        const defaultName = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
+        const label = prompt('اكتب اسم الموقع:', defaultName);
+        this.closeSaveLocationPanel();
+        if (label === null || !label.trim()) return;
+        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, categoryKey);
+        this.showToast(`${category.icon} تم حفظ: ${label.trim()}`);
+    },
+
+    markerPopupContent(id, latlng) {
+        const item = this.customMarkers[id];
+        if (!item) return '';
+        return `<b>${item.icon || '📍'} ${this.esc(item.label)}</b><br>
+            <span style="font-size:10px;color:#666;">${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}</span><br>
+            <button onclick="app.renameMarker(${id})" style="margin-top:6px;margin-left:4px;background:#2563eb;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">تغيير الاسم</button>
+            <button onclick="app.deleteMarker(${id})" style="margin-top:6px;background:#dc2626;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:Cairo,sans-serif;font-weight:700;">حذف</button>`;
+    },
+
+    renameMarker(id) {
+        const item = this.customMarkers[id];
+        if (!item) return;
+        const nextName = prompt('الاسم الجديد للموقع:', item.label);
+        if (nextName === null || !nextName.trim()) return;
+        item.label = nextName.trim();
+        const ll = item.marker.getLatLng();
+        item.marker.setPopupContent(this.markerPopupContent(id, ll));
+        this.saveToLocalStorage();
+        item.marker.openPopup();
+        this.showToast('✏️ تم تغيير اسم الموقع');
+    },
+
+    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null, category = null) {
+        const id = ++this.markerIdCounter;
+        const markerColor = color || '#1e4587';
+        const iconHtml = this.iconGlyph(icon);
+        const iconObj = L.divIcon({
+            className: '',
+            html: `<div style="position:relative;width:30px;height:38px;">
+                <div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${markerColor};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;">
+                    <span style="transform:rotate(45deg);font-size:13px;color:#fff;line-height:1;">${iconHtml}</span>
+                </div>
+            </div>`,
+            iconSize: [30, 38],
+            iconAnchor: [15, 38],
+            popupAnchor: [0, -36]
+        });
+        const marker = L.marker(latlng, { icon: iconObj, draggable: true }).addTo(this.markerLayerGroup);
+        this.customMarkers[id] = { marker, label, icon, color: markerColor, category };
+        marker.bindPopup(this.markerPopupContent(id, marker.getLatLng()));
+
+        marker.on('dragend', () => {
+            const ll = marker.getLatLng();
+            this.customMarkers[id].marker = marker;
+            this.saveToLocalStorage();
+            marker.setPopupContent(this.markerPopupContent(id, ll));
+        });
+
+        if (save) this.saveToLocalStorage();
+        return this.customMarkers[id];
+    },
+
+    deleteMarker(id) {
+        const m = this.customMarkers[id];
+        if (!m) return;
+        if (m.marker && this.markerLayerGroup.hasLayer(m.marker)) this.markerLayerGroup.removeLayer(m.marker);
+        delete this.customMarkers[id];
+        this.saveToLocalStorage();
+        this.showToast('🗑️ تم الحذف');
+    },
+
+    /* ================= إدارة الخرائط المرفوعة ================= */
+    renderUploadedMaps() {
+        const c = document.getElementById('uploadedMapsList');
+        if (!c) return;
+        const keys = Object.keys(this.uploadedMaps);
+        if (keys.length === 0) {
+            c.innerHTML = '<div class="text-[10px] text-sky-200 text-center py-2">لا توجد خرائط مرفوعة.</div>';
+            return;
+        }
+        c.innerHTML = keys.map(name => {
+            const m = this.uploadedMaps[name];
+            return `<div class="flex items-center justify-between bg-[#1e4587] rounded-lg p-2 border border-white/20 gap-2">
+                <label class="flex items-center gap-2 text-[11px] font-bold cursor-pointer flex-1 min-w-0">
+                    <input type="checkbox" data-name="${this.esc(name)}" onchange="app.toggleUploadedMap(this.dataset.name, this.checked)" ${m.visible ? 'checked' : ''} class="accent-green-500 w-4 h-4 flex-shrink-0"/>
+                    <span class="truncate" title="${this.esc(name)}">${this.esc(name)}</span>
+                </label>
+                <button data-name="${this.esc(name)}" onclick="app.removeUploadedMap(this.dataset.name)" class="text-red-400 hover:text-red-300 text-xs p-1 flex-shrink-0"><i class="fa-solid fa-trash"></i></button>
+            </div>`;
+        }).join('');
+    },
+
+    toggleUploadedMap(name, visible) {
+        const m = this.uploadedMaps[name];
+        if (!m) return;
+        m.visible = !!visible;
+        if (m.visible && m.layer && !this.map.hasLayer(m.layer)) m.layer.addTo(this.map);
+        if (!m.visible && m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+        this.ensureUploadedModeValid();
+    },
+
+    removeUploadedMap(name) {
+        const m = this.uploadedMaps[name];
+        if (!m) return;
+        if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+        delete this.uploadedMaps[name];
+        this.renderUploadedMaps();
+        this.deleteSavedUploadedMap(name).catch(e => console.warn('Delete saved map:', e));
+        this.ensureUploadedModeValid();
+        this.showToast('🗑️ حُذفت الخريطة');
+    },
+
+    openUploadedMapsDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open('redsea_uploaded_maps', 1);
+            request.onupgradeneeded = () => {
+                const db = request.result;
+                if (!db.objectStoreNames.contains('maps')) db.createObjectStore('maps', { keyPath: 'name' });
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error('تعذر فتح مساحة حفظ الخرائط'));
+        });
+    },
+
+    async saveUploadedMapFile(file) {
+        try {
+            const db = await this.openUploadedMapsDB();
+            const transaction = db.transaction('maps', 'readwrite');
+            transaction.objectStore('maps').put({ name: file.name, type: file.type || '', lastModified: file.lastModified || Date.now(), blob: file.slice(0, file.size, file.type || '') });
+            await new Promise((resolve, reject) => {
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => reject(transaction.error || new Error('تعذر حفظ الخريطة'));
+                transaction.onabort = () => reject(transaction.error || new Error('أُلغي حفظ الخريطة'));
+            });
+            db.close();
+            return true;
+        } catch (e) {
+            console.warn('Map persistence:', e);
+            this.showToast('⚠️ رُفعت الخريطة لكن تعذر حفظها على هذا الجهاز');
+            return false;
+        }
+    },
+
+    async getSavedUploadedMaps() {
+        const db = await this.openUploadedMapsDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction('maps', 'readonly');
+            const request = transaction.objectStore('maps').getAll();
+            request.onsuccess = () => { const result = request.result || []; db.close(); resolve(result); };
+            request.onerror = () => { db.close(); reject(request.error || new Error('تعذر استعادة الخرائط')); };
+        });
+    },
+
+    async deleteSavedUploadedMap(name) {
+        const db = await this.openUploadedMapsDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction('maps', 'readwrite');
+            transaction.objectStore('maps').delete(name);
+            transaction.oncomplete = () => { db.close(); resolve(); };
+            transaction.onerror = () => { db.close(); reject(transaction.error || new Error('تعذر حذف الخريطة المحفوظة')); };
+        });
+    },
+
+    async clearSavedUploadedMaps() {
+        const db = await this.openUploadedMapsDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction('maps', 'readwrite');
+            transaction.objectStore('maps').clear();
+            transaction.oncomplete = () => { db.close(); resolve(); };
+            transaction.onerror = () => { db.close(); reject(transaction.error || new Error('تعذر حذف الخرائط المحفوظة')); };
+        });
+    },
+
+    async restoreUploadedMaps() {
+        const savedMaps = await this.getSavedUploadedMaps();
+        this.restoringUploadedMaps = true;
+        try {
+            for (const saved of savedMaps) {
+                let file;
+                if (typeof File === 'function') {
+                    file = new File([saved.blob], saved.name, { type: saved.type || 'application/octet-stream', lastModified: saved.lastModified || Date.now() });
+                } else {
+                    file = saved.blob;
+                    Object.defineProperty(file, 'name', { value: saved.name, configurable: true });
+                }
+                await this.handleMpFileUpload({ target: { files: [file], value: '' } }, false);
+            }
+        } finally {
+            this.restoringUploadedMaps = false;
+        }
+        let savedBase = null;
+        try { savedBase = localStorage.getItem('redsea_basemap'); } catch (e) {}
+        if (savedBase === 'uploaded' && Object.keys(this.uploadedMaps).length) this.switchBaseMap('uploaded');
+    },
+    readFileAsArrayBuffer(file) {
+        if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
+            reader.readAsArrayBuffer(file);
+        });
+    },
+
+    readFileAsText(file, encoding = 'utf-8') {
+        if (encoding === 'utf-8' && file && typeof file.text === 'function') return file.text();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(reader.error || new Error('تعذرت قراءة الملف'));
+            reader.readAsText(file, encoding);
+        });
+    },
+
+    async readMPFileText(file) {
+        const headerBuffer = await this.readFileAsArrayBuffer(file.slice(0, 4096));
+        const headerBytes = new Uint8Array(headerBuffer);
+        let headerProbe = '';
+        for (let i = 0; i < headerBytes.length; i++) headerProbe += String.fromCharCode(headerBytes[i]);
+        const codePage = (headerProbe.match(/^CodePage\s*=\s*(\d+)/im) || [])[1];
+        const encodings = { '65001': 'utf-8', '1256': 'windows-1256', '1252': 'windows-1252', '1251': 'windows-1251', '1250': 'windows-1250', '1254': 'windows-1254' };
+        return this.readFileAsText(file, encodings[codePage] || 'utf-8');
+    },
+    async handleMpFileUpload(event, persist = true) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const name = file.name;
+        const ext = name.toLowerCase().split('.').pop();
+        if (this.uploadedMaps[name] && this.uploadedMaps[name].layer) {
+            if (this.map.hasLayer(this.uploadedMaps[name].layer)) this.map.removeLayer(this.uploadedMaps[name].layer);
+            delete this.uploadedMaps[name];
+        }
+        try {
+            if (ext === 'geojson' || ext === 'json') {
+                const text = await this.readFileAsText(file);
+                const gj = JSON.parse(text);
+                const layer = L.geoJSON(gj, {
+                    style: (feat) => {
+                        const c = getGeoJSONColor(feat.properties);
+                        const type = feat.geometry && feat.geometry.type;
+                        const isPolygon = type === 'Polygon' || type === 'MultiPolygon';
+                        const props = feat.properties || {};
+                        const polygonCode = props.mp_type || props.MP_TYPE || props['seamark:type'] || props.seamark_type || props.type || props.Type;
+                        const fillColor = isPolygon ? (getMPPolygonColor(polygonCode) || '#bde3fa') : c;
+                        return { color: c, fillColor, fillOpacity: getFillOpacity(feat.properties), weight: 2, stroke: !isPolygon };
+                    },
+                    pointToLayer: (feat, latlng) => L.circleMarker(latlng, { radius: 5, color: getGeoJSONColor(feat.properties), fillColor: getGeoJSONColor(feat.properties), fillOpacity: 0.85, weight: 2 })
+                });
+                this.uploadedMaps[name] = { layer, visible: true };
+                layer.addTo(this.map);
+                this.showToast(`✅ ${name}`);
+            } else if (ext === 'osm' || ext === 'xml') {
+                await this.handleOSMFile(file, name);
+            } else if (ext === 'mp' || ext === 'txt') {
+                await this.handleMPFile(file, name);
+            } else if (ext === 'sqlitedb' || ext === 'mbtiles') {
+                this.showToast('⚠️ صيغة MBTiles غير مدعومة بعد');
+                return;
+            } else {
+                this.showToast('⚠️ صيغة غير معروفة');
+                return;
+            }
+            this.renderUploadedMaps();
+            if (persist && this.uploadedMaps[name]) this.saveUploadedMapFile(file);
+            const up = this.uploadedMaps[name];
+            if (persist) {
+                if (up && this.currentBaseMap !== 'uploaded') this.switchBaseMap('uploaded');
+                else this.fitUploadedBounds();
+            } else if (up && this.currentBaseMap !== 'uploaded' && up.layer && this.map.hasLayer(up.layer)) {
+                this.map.removeLayer(up.layer);
+            }
+        } catch (e) {
+            console.error(e);
+            this.showToast('❌ فشل تحميل الملف');
+        }
+        event.target.value = '';
+    },
+
+    async handleOSMFile(file, name) {
+        const text = await this.readFileAsText(file);
+        const doc = new DOMParser().parseFromString(text, 'application/xml');
+        const nodes = {};
+        doc.querySelectorAll('node').forEach(n => {
+            nodes[n.getAttribute('id')] = [parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))];
+        });
+        const group = L.featureGroup();
+        doc.querySelectorAll('way').forEach(w => {
+            const pts = [];
+            w.querySelectorAll('nd').forEach(nd => {
+                const ref = nd.getAttribute('ref');
+                if (nodes[ref]) pts.push(nodes[ref]);
+            });
+            if (pts.length > 1) {
+                const tags = {};
+                w.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+                L.polyline(pts, { color: getGeoJSONColor(tags), weight: 2 }).addTo(group);
+            }
+        });
+        doc.querySelectorAll('node').forEach(n => {
+            const tags = {};
+            n.querySelectorAll('tag').forEach(t => { tags[t.getAttribute('k')] = t.getAttribute('v'); });
+            if (Object.keys(tags).length > 0) {
+                const c = getGeoJSONColor(tags);
+                L.circleMarker([parseFloat(n.getAttribute('lat')), parseFloat(n.getAttribute('lon'))], { radius: 4, color: c, fillColor: c, fillOpacity: 0.85 }).addTo(group);
+            }
+        });
+        if (group.getLayers().length === 0) { this.showToast('⚠️ ملف OSM فارغ'); return; }
+        this.uploadedMaps[name] = { layer: group, visible: true };
+        group.addTo(this.map);
+        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
+    },
+
+    createDepthLabelLayer(points, contours, rocks) {
+        const DepthLabelLayer = L.Layer.extend({
+            initialize(items, lines, rockPoints) {
+                this._items = items.map(item => ({ latlng: L.latLng(item.latlng), label: item.label }));
+                this._contours = lines.map(line => {
+                    const index = Math.floor((line.points.length - 1) / 2);
+                    return { first: L.latLng(line.points[index]), second: L.latLng(line.points[index + 1]), label: line.label };
+                });
+                this._rocks = rockPoints.map(point => L.latLng(point));
+                this._bounds = L.latLngBounds([]);
+                this._items.forEach(i => this._bounds.extend(i.latlng));
+                this._contours.forEach(c => { this._bounds.extend(c.first); this._bounds.extend(c.second); });
+                this._rocks.forEach(r => this._bounds.extend(r));
+            },
+            getBounds() { return this._bounds; },
+            onAdd(map) {
+                this._map = map;
+                this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated depth-label-canvas');
+                this._canvas.style.position = 'absolute';
+                this._canvas.style.pointerEvents = 'none';
+                map.getPanes().overlayPane.appendChild(this._canvas);
+                map.on('moveend zoomend resize', this._redraw, this);
+                this._redraw();
+            },
+            onRemove(map) {
+                map.off('moveend zoomend resize', this._redraw, this);
+                L.DomUtil.remove(this._canvas);
+                this._canvas = null;
+            },
+            _redraw() {
+                if (!this._canvas || !this._map) return;
+                const map = this._map;
+                const mapSize = map.getSize();
+                const padX = Math.round(mapSize.x * 0.25), padY = Math.round(mapSize.y * 0.25);
+                const size = L.point(mapSize.x + 2 * padX, mapSize.y + 2 * padY);
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                const canvas = this._canvas;
+                canvas.width = Math.round(size.x * ratio);
+                canvas.height = Math.round(size.y * ratio);
+                canvas.style.width = `${size.x}px`;
+                canvas.style.height = `${size.y}px`;
+                const topLeft = map.containerPointToLayerPoint([-padX, -padY]);
+                L.DomUtil.setPosition(canvas, topLeft);
+                const context = canvas.getContext('2d');
+                context.setTransform(ratio, 0, 0, ratio, 0, 0);
+                context.clearRect(0, 0, size.x, size.y);
+                const bounds = map.getBounds().pad(0.3);
+
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                const scaleStart = map.containerPointToLatLng([0, mapSize.y / 2]);
+                const scaleEnd = map.containerPointToLatLng([70, mapSize.y / 2]);
+                const scaleMeters = map.distance(scaleStart, scaleEnd);
+                const scalePower = Math.pow(10, Math.floor(Math.log10(scaleMeters)));
+                const scaleFactor = scaleMeters / scalePower;
+                const displayedScale = (scaleFactor >= 5 ? 5 : (scaleFactor >= 2 ? 2 : 1)) * scalePower;
+                if (displayedScale <= 500) {
+                    context.font = '900 32px Arial, sans-serif';
+                    context.fillStyle = '#dc2626';
+                    for (const rock of this._rocks) {
+                        if (!bounds.contains(rock)) continue;
+                        const point = map.latLngToLayerPoint(rock);
+                        const x = point.x - topLeft.x;
+                        const y = point.y - topLeft.y;
+                        context.fillText('*', x, y);
+                    }
+                }
+
+                if (map.getZoom() < 13) return;
+                context.lineWidth = 1.5;
+                context.strokeStyle = 'rgba(255,255,255,0.95)';
+                context.fillStyle = '#0f172a';
+                context.font = '100 10px "Roboto Condensed", Cairo, sans-serif';
+                for (const item of this._items) {
+                    if (!bounds.contains(item.latlng)) continue;
+                    const point = map.latLngToLayerPoint(item.latlng);
+                    const x = point.x - topLeft.x;
+                    const y = point.y - topLeft.y;
+                    context.strokeText(item.label, x, y);
+                    context.fillText(item.label, x, y);
+                }
+
+                context.font = '400 8px "Roboto Condensed", Cairo, sans-serif';
+                context.fillStyle = '#49515b';
+                for (const contour of this._contours) {
+                    const first = map.latLngToLayerPoint(contour.first);
+                    const second = map.latLngToLayerPoint(contour.second);
+                    const centerLatLng = L.latLng((contour.first.lat + contour.second.lat) / 2, (contour.first.lng + contour.second.lng) / 2);
+                    if (!bounds.contains(centerLatLng)) continue;
+                    let angle = Math.atan2(second.y - first.y, second.x - first.x);
+                    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+                    const x = (first.x + second.x) / 2 - topLeft.x;
+                    const y = (first.y + second.y) / 2 - topLeft.y;
+                    context.save();
+                    context.translate(x, y);
+                    context.rotate(angle);
+                    context.strokeText(contour.label, 0, 0);
+                    context.fillText(contour.label, 0, 0);
+                    context.restore();
+                }
+            }
+        });
+        return new DepthLabelLayer(points, contours, rocks);
+    },
+    async handleMPFile(file, name) {
+        let text = await this.readMPFileText(file);
+        const group = L.featureGroup();
+        const records = [];
+        const depthLabelPoints = [];
+        const depthContourLabels = [];
+        const rockPoints = [];
+        let current = null;
+        const finishRecord = () => {
+            if (!current) return;
+            const dataKeys = Object.keys(current.fields)
+                .filter(key => /^Data\d+$/i.test(key))
+                .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+            const data = dataKeys.length ? current.fields[dataKeys[0]] : '';
+            const coordinates = [...data.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)]
+                .map(match => [Number(match[1]), Number(match[2])])
+                .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
+            if (coordinates.length) records.push({ ...current, coordinates });
+            current = null;
+        };
+
+        const mpLines = function* (source) {
+            let start = 0;
+            while (start <= source.length) {
+                const end = source.indexOf('\n', start);
+                yield source.slice(start, end < 0 ? source.length : end).replace(/\r$/, '');
+                start = end < 0 ? source.length + 1 : end + 1;
+            }
+        };
+        for (const rawLine of mpLines(text.replace(/^\uFEFF/, ''))) {
+            const line = rawLine.trim();
+            const section = line.match(/^\[(POI|POLYLINE|POLYGON)\]$/i);
+            if (section) {
+                finishRecord();
+                current = { kind: section[1].toUpperCase(), fields: {} };
+                continue;
+            }
+            if (/^\[END\]$/i.test(line)) {
+                finishRecord();
+                continue;
+            }
+            if (!current) continue;
+            const separator = line.indexOf('=');
+            if (separator > 0) {
+                const key = line.slice(0, separator).trim();
+                if (/^(Type|Label|Data\d+)$/i.test(key)) current.fields[key] = line.slice(separator + 1).trim();
+            }
+        }
+        finishRecord();
+
+        if (!records.length) {
+            for (const line of mpLines(text)) {
+                const match = line.match(/^\[([^\]]+)\]\s*$/);
+                if (!match) continue;
+                const parts = match[1].split(',').map(part => part.trim());
+                const code = parts[0] || '';
+                if (!code || !/^[GNLWBTC]/i.test(code) || parts[1] !== '1') continue;
+                let lat = Number(parts[2]);
+                let lng = Number(parts[3]);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                    const packed = parts[2] || '';
+                    if (packed.length >= 15) { lat = Number(packed.slice(0, 7)); lng = Number(packed.slice(7, 15)); }
+                }
+                if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+                    records.push({ kind: 'POI', fields: { Label: code, Type: '' }, coordinates: [[lat, lng]] });
+                }
+            }
+        }
+
+        text = '';
+
+        records.forEach(record => {
+            const { kind, fields, coordinates } = record;
+            const color = getSeamarkColor(fields.Type) || '#fbbf24';
+            if (kind === 'POI' || coordinates.length === 1) {
+                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
+                if (typeCode && ['0x6200', '0x10500'].includes(typeCode[0]) && fields.Label) {
+                    depthLabelPoints.push({ latlng: coordinates[0], label: fields.Label });
+                } else if (typeCode && typeCode[0] === '0x1040a') {
+                    rockPoints.push(coordinates[0]);
+                } else {
+                    L.circleMarker(coordinates[0], { radius: 5, color, fillColor: color, fillOpacity: 0.9, weight: 2 }).addTo(group);
+                }
+            } else if (kind === 'POLYGON' && coordinates.length >= 3) {
+                const polygonColor = getMPPolygonColor(fields.Type) || '#bde3fa';
+                L.polygon(coordinates, { color: polygonColor, fillColor: polygonColor, fillOpacity: 0.5, stroke: false }).addTo(group);
+            } else if (kind === 'POLYLINE' && coordinates.length >= 2) {
+                const typeCode = String(fields.Type || '').toLowerCase().match(/0x[0-9a-f]+/);
+                const isDepthContour = typeCode && typeCode[0] === '0x10301';
+                if (isDepthContour && fields.Label) depthContourLabels.push({ points: coordinates, label: fields.Label });
+                L.polyline(coordinates, { color: isDepthContour ? '#7a7f87' : color, weight: isDepthContour ? 1 : 2, opacity: isDepthContour ? 0.85 : 1 }).addTo(group);
+            }
+        });
+        if (depthLabelPoints.length || depthContourLabels.length || rockPoints.length) group.addLayer(this.createDepthLabelLayer(depthLabelPoints, depthContourLabels, rockPoints));
+        if (group.getLayers().length === 0) { this.showToast('⚠️ لم يتم العثور على بيانات MP قابلة للعرض'); return; }
+        this.uploadedMaps[name] = { layer: group, visible: true };
+        group.addTo(this.map);
+        this.showToast(`✅ ${name} (${group.getLayers().length} عنصر)`);
+    },
+
+    exportToMP() {
+        const lines = [
+            '[IMG ID]', 'CodePage=65001', 'ID=20261201', 'Name=RedSea', 'Preprocess=F', 'TreSize=511', 'RgnLimit=1024',
+            '[END-IMG ID]', ''
+        ];
+        const safeText = value => String(value || '').replace(/[\r\n\[\]]/g, ' ').trim().slice(0, 80);
+        const coords = points => points.map(point => `(${Number(point[0]).toFixed(7)},${Number(point[1]).toFixed(7)})`).join(',');
+
+        Object.values(this.customMarkers).forEach(marker => {
+            const ll = marker.marker.getLatLng();
+            lines.push('[POI]', 'Type=0x2f00', `Label=${safeText(marker.label)}`, `Data0=(${ll.lat.toFixed(7)},${ll.lng.toFixed(7)})`, '[END]', '');
+        });
+        Object.entries(this.savedRoutes).forEach(([name, route]) => {
+            const points = this.normalizeRoute(route).points;
+            if (points.length < 2) return;
+            lines.push('[POLYLINE]', 'Type=0x06', `Label=${safeText(name)}`, `Data0=${coords(points)}`, '[END]', '');
+        });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `redsea_${Date.now()}.mp`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        this.showToast('📥 تم تصدير ملف Polish MP');
+    },
+    clearMpMapData() {
+        if (!confirm('حذف جميع البيانات (العلامات، المسارات، الأثر، الرحلة، الخرائط المرفوعة)؟')) return;
+        Object.keys(this.customMarkers).forEach(id => this.deleteMarker(id));
+        Object.keys(this.savedRoutes).forEach(n => {
+            if (this.savedRouteLayers[n]) {
+                this.measureLayerGroup.removeLayer(this.savedRouteLayers[n]);
+                delete this.savedRouteLayers[n];
+            }
+        });
+        this.savedRoutes = {};
+        Object.keys(this.uploadedMaps).forEach(n => {
+            const m = this.uploadedMaps[n];
+            if (m.layer && this.map.hasLayer(m.layer)) this.map.removeLayer(m.layer);
+        });
+        this.uploadedMaps = {};
+        this.clearSavedUploadedMaps().catch(e => console.warn('Clear saved maps:', e));
+        try {
+            localStorage.removeItem('redsea_markers');
+            localStorage.removeItem('redsea_routes');
+            localStorage.removeItem('redsea_track');
+            localStorage.setItem('redsea_seeded', '1');
+        } catch (e) {}
+        if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
+        this.trackPoints = [];
+        if (this.sailRoute || this.activeVoyage) this.stopSail();
+        this.closeMpUploadModal();
+        this.ensureUploadedModeValid();
+        this.showToast('🗑️ تم حذف كل البيانات');
+    },
+
+    /* ================= حماية الزرع ================= */
+    ensureSeededFlag() {
+        try {
+            if (Object.keys(this.customMarkers).length > 0 && !localStorage.getItem('redsea_seeded')) {
+                localStorage.setItem('redsea_seeded', '1');
+            }
+        } catch (e) {}
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    app.init();
+    setTimeout(() => app.ensureSeededFlag(), 300);
+});
+</script>
+</body>
+</html>
