@@ -1,0 +1,489 @@
+name: Build RedSea IPA + APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare web files (offline libraries)
+        run: |
+          mkdir -p build-ios/www/vendor
+          cp index.html color.js manifest.json icon-192.png icon-512.png build-ios/www/
+          cat > build-ios/prepare.py <<'PY'
+          import pathlib, re, subprocess, urllib.parse
+
+          www = pathlib.Path('build-ios/www')
+          vendor = www / 'vendor'
+          UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
+                'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
+
+          def get(url, dest):
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              subprocess.run(['curl', '-fsSL', '--retry', '3', '-A', UA, '-o', str(dest), url], check=True)
+
+          LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
+          get(LEAFLET + 'leaflet.js', vendor / 'leaflet/leaflet.js')
+          get(LEAFLET + 'leaflet.css', vendor / 'leaflet/leaflet.css')
+          for n in ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png']:
+              get(LEAFLET + 'images/' + n, vendor / 'leaflet/images' / n)
+
+          get('https://cdn.tailwindcss.com', vendor / 'tailwind.js')
+
+          FA = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/'
+          get(FA + 'css/all.min.css', vendor / 'fa/css/all.min.css')
+          css = (vendor / 'fa/css/all.min.css').read_text()
+          for n in sorted(set(re.findall(r'\.\./webfonts/([\w.-]+)', css))):
+              get(FA + 'webfonts/' + n, vendor / 'fa/webfonts' / n)
+
+          html = (www / 'index.html').read_text(encoding='utf-8')
+
+          m = re.search(r'https://fonts\.googleapis\.com/css2\?[^"\']+', html)
+          if m:
+              fcss = vendor / 'fonts/fonts.css'
+              get(m.group(0).replace('&amp;', '&'), fcss)
+              text = fcss.read_text()
+              for i, url in enumerate(sorted(set(re.findall(r'url\((https://[^)]+)\)', text)))):
+                  ext = pathlib.Path(urllib.parse.urlparse(url).path).suffix or '.woff2'
+                  get(url, vendor / 'fonts' / f'f{i}{ext}')
+                  text = text.replace(f'url({url})', f'url(f{i}{ext})')
+              fcss.write_text(text)
+              html = html.replace(m.group(0), 'vendor/fonts/fonts.css')
+
+          def swap(old, new):
+              global html
+              if old not in html:
+                  raise SystemExit('Not found in index.html: ' + old)
+              html = html.replace(old, new)
+
+          swap('https://cdn.tailwindcss.com', 'vendor/tailwind.js')
+          swap(LEAFLET + 'leaflet.css', 'vendor/leaflet/leaflet.css')
+          swap(FA + 'css/all.min.css', 'vendor/fa/css/all.min.css')
+          html, n = re.subn(r'(<script[^>]*src=")' + re.escape(LEAFLET + 'leaflet.js') + r'("[^>]*></script>)',
+                            r'\1vendor/leaflet/leaflet.js\2\n<script src="native.js"></script>', html)
+          if n != 1:
+              raise SystemExit('Leaflet script tag not found')
+          (www / 'index.html').write_text(html, encoding='utf-8')
+          PY
+          python3 build-ios/prepare.py
+
+          cat > build-ios/www/native.js <<'JS'
+          /* iOS/Android additions: offline map tiles + file export through the share sheet */
+          (function () {
+              const dbp = new Promise((resolve) => {
+                  try {
+                      const r = indexedDB.open('redsea_tiles', 1);
+                      r.onupgradeneeded = () => r.result.createObjectStore('t');
+                      r.onsuccess = () => resolve(r.result);
+                      r.onerror = () => resolve(null);
+                  } catch (e) { resolve(null); }
+              });
+              const read = async (key) => {
+                  const db = await dbp;
+                  if (!db) return null;
+                  return new Promise((resolve) => {
+                      const q = db.transaction('t').objectStore('t').get(key);
+                      q.onsuccess = () => resolve(q.result || null);
+                      q.onerror = () => resolve(null);
+                  });
+              };
+              const write = async (key, value) => {
+                  const db = await dbp;
+                  if (db) try { db.transaction('t', 'readwrite').objectStore('t').put(value, key); } catch (e) {}
+              };
+
+              const original = L.TileLayer.prototype.createTile;
+              L.TileLayer.prototype.createTile = function (coords, done) {
+                  const url = this.getTileUrl(coords);
+                  if (!url.startsWith('https://server.arcgisonline.com/')) return original.call(this, coords, done);
+                  const img = document.createElement('img');
+                  img.alt = '';
+                  img.onload = () => done(null, img);
+                  img.onerror = (e) => done(e, img);
+                  const show = (blob) => {
+                      const u = URL.createObjectURL(blob);
+                      img.addEventListener('load', () => URL.revokeObjectURL(u), { once: true });
+                      img.src = u;
+                  };
+                  (async () => {
+                      const hit = await read(url);
+                      if (hit) return show(new Blob([hit.data], { type: hit.type }));
+                      try {
+                          const res = await fetch(url);
+                          if (!res.ok) throw new Error(res.status);
+                          const blob = await res.blob();
+                          write(url, { data: await blob.arrayBuffer(), type: blob.type });
+                          show(blob);
+                      } catch (e) { img.src = url; }
+                  })();
+                  return img;
+              };
+
+              document.addEventListener('click', (e) => {
+                  const a = e.target.closest && e.target.closest('a[download]');
+                  const cap = window.Capacitor;
+                  if (!a || !a.href.startsWith('blob:') || !cap || !cap.Plugins.Share) return;
+                  e.preventDefault();
+                  const name = a.download;
+                  fetch(a.href).then((r) => r.text()).then(async (data) => {
+                      const file = await cap.Plugins.Filesystem.writeFile({ path: name, data, directory: 'CACHE', encoding: 'utf8' });
+                      await cap.Plugins.Share.share({ files: [file.uri] });
+                  }).catch((err) => console.warn('Export:', err));
+              }, true);
+          })();
+          JS
+
+      - name: Create iOS project
+        working-directory: build-ios
+        run: |
+          cat > package.json <<'JSON'
+          {
+            "name": "redsea-ios",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^7.0.0",
+              "@capacitor/ios": "^7.0.0",
+              "@capacitor/filesystem": "^7.0.0",
+              "@capacitor/share": "^7.0.0"
+            },
+            "devDependencies": { "@capacitor/cli": "^7.0.0" }
+          }
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.redsea.chartplotter",
+            "appName": "RedSea",
+            "webDir": "www",
+            "backgroundColor": "#1e3a6e"
+          }
+          JSON
+          npm install
+          npx cap add ios
+
+      - name: Permissions, screen always on, icon
+        working-directory: build-ios
+        run: |
+          python3 -m venv venv
+          ./venv/bin/pip install --quiet pillow
+          cat > configure.py <<'PY'
+          import pathlib, plistlib
+          from PIL import Image
+
+          app = pathlib.Path('ios/App/App')
+
+          plist = app / 'Info.plist'
+          info = plistlib.loads(plist.read_bytes())
+          info['NSLocationWhenInUseUsageDescription'] = 'يستخدم التطبيق موقعك لعرضه على الخريطة وحساب السرعة والمسار.'
+          info['NSMotionUsageDescription'] = 'يستخدم التطبيق حساسات الحركة لتشغيل البوصلة.'
+          plist.write_bytes(plistlib.dumps(info))
+
+          delegate = app / 'AppDelegate.swift'
+          code = delegate.read_text()
+          mark = '// Override point for customization after application launch.'
+          if mark not in code:
+              raise SystemExit('AppDelegate template changed')
+          delegate.write_text(code.replace(mark, mark + '\n        application.isIdleTimerDisabled = true'))
+
+          icon = Image.open('www/icon-512.png').convert('RGBA').resize((1024, 1024), Image.LANCZOS)
+          flat = Image.new('RGBA', icon.size, '#1e3a6e')
+          flat.alpha_composite(icon)
+          for p in (app / 'Assets.xcassets/AppIcon.appiconset').glob('*.png'):
+              flat.convert('RGB').save(p)
+
+          splash = Image.new('RGBA', (2732, 2732), '#1e3a6e')
+          splash.alpha_composite(icon.resize((600, 600), Image.LANCZOS), (1066, 1066))
+          for p in (app / 'Assets.xcassets/Splash.imageset').glob('*.png'):
+              splash.convert('RGB').save(p)
+          PY
+          ./venv/bin/python configure.py
+
+      - name: Build unsigned IPA
+        working-directory: build-ios/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/RedSea.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedSea-ipa
+          path: RedSea.ipa
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Prepare web files (offline libraries)
+        run: |
+          mkdir -p build-android/www/vendor
+          cp index.html color.js manifest.json icon-192.png icon-512.png build-android/www/
+          cat > build-android/prepare.py <<'PY'
+          import pathlib, re, subprocess, urllib.parse
+
+          www = pathlib.Path('build-android/www')
+          vendor = www / 'vendor'
+          UA = ('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
+                '(KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36')
+
+          def get(url, dest):
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              subprocess.run(['curl', '-fsSL', '--retry', '3', '-A', UA, '-o', str(dest), url], check=True)
+
+          LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
+          get(LEAFLET + 'leaflet.js', vendor / 'leaflet/leaflet.js')
+          get(LEAFLET + 'leaflet.css', vendor / 'leaflet/leaflet.css')
+          for n in ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png']:
+              get(LEAFLET + 'images/' + n, vendor / 'leaflet/images' / n)
+
+          get('https://cdn.tailwindcss.com', vendor / 'tailwind.js')
+
+          FA = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/'
+          get(FA + 'css/all.min.css', vendor / 'fa/css/all.min.css')
+          css = (vendor / 'fa/css/all.min.css').read_text()
+          for n in sorted(set(re.findall(r'\.\./webfonts/([\w.-]+)', css))):
+              get(FA + 'webfonts/' + n, vendor / 'fa/webfonts' / n)
+
+          html = (www / 'index.html').read_text(encoding='utf-8')
+
+          m = re.search(r'https://fonts\.googleapis\.com/css2\?[^"\']+', html)
+          if m:
+              fcss = vendor / 'fonts/fonts.css'
+              get(m.group(0).replace('&amp;', '&'), fcss)
+              text = fcss.read_text()
+              for i, url in enumerate(sorted(set(re.findall(r'url\((https://[^)]+)\)', text)))):
+                  ext = pathlib.Path(urllib.parse.urlparse(url).path).suffix or '.woff2'
+                  get(url, vendor / 'fonts' / f'f{i}{ext}')
+                  text = text.replace(f'url({url})', f'url(f{i}{ext})')
+              fcss.write_text(text)
+              html = html.replace(m.group(0), 'vendor/fonts/fonts.css')
+
+          def swap(old, new):
+              global html
+              if old not in html:
+                  raise SystemExit('Not found in index.html: ' + old)
+              html = html.replace(old, new)
+
+          swap('https://cdn.tailwindcss.com', 'vendor/tailwind.js')
+          swap(LEAFLET + 'leaflet.css', 'vendor/leaflet/leaflet.css')
+          swap(FA + 'css/all.min.css', 'vendor/fa/css/all.min.css')
+          html, n = re.subn(r'(<script[^>]*src=")' + re.escape(LEAFLET + 'leaflet.js') + r'("[^>]*></script>)',
+                            r'\1vendor/leaflet/leaflet.js\2\n<script src="native.js"></script>', html)
+          if n != 1:
+              raise SystemExit('Leaflet script tag not found')
+          (www / 'index.html').write_text(html, encoding='utf-8')
+          PY
+          python3 build-android/prepare.py
+
+          cat > build-android/www/native.js <<'JS'
+          /* Android additions: offline map tiles + file export through the share sheet */
+          (function () {
+              const dbp = new Promise((resolve) => {
+                  try {
+                      const r = indexedDB.open('redsea_tiles', 1);
+                      r.onupgradeneeded = () => r.result.createObjectStore('t');
+                      r.onsuccess = () => resolve(r.result);
+                      r.onerror = () => resolve(null);
+                  } catch (e) { resolve(null); }
+              });
+              const read = async (key) => {
+                  const db = await dbp;
+                  if (!db) return null;
+                  return new Promise((resolve) => {
+                      const q = db.transaction('t').objectStore('t').get(key);
+                      q.onsuccess = () => resolve(q.result || null);
+                      q.onerror = () => resolve(null);
+                  });
+              };
+              const write = async (key, value) => {
+                  const db = await dbp;
+                  if (db) try { db.transaction('t', 'readwrite').objectStore('t').put(value, key); } catch (e) {}
+              };
+
+              const original = L.TileLayer.prototype.createTile;
+              L.TileLayer.prototype.createTile = function (coords, done) {
+                  const url = this.getTileUrl(coords);
+                  if (!url.startsWith('https://server.arcgisonline.com/')) return original.call(this, coords, done);
+                  const img = document.createElement('img');
+                  img.alt = '';
+                  img.onload = () => done(null, img);
+                  img.onerror = (e) => done(e, img);
+                  const show = (blob) => {
+                      const u = URL.createObjectURL(blob);
+                      img.addEventListener('load', () => URL.revokeObjectURL(u), { once: true });
+                      img.src = u;
+                  };
+                  (async () => {
+                      const hit = await read(url);
+                      if (hit) return show(new Blob([hit.data], { type: hit.type }));
+                      try {
+                          const res = await fetch(url);
+                          if (!res.ok) throw new Error(res.status);
+                          const blob = await res.blob();
+                          write(url, { data: await blob.arrayBuffer(), type: blob.type });
+                          show(blob);
+                      } catch (e) { img.src = url; }
+                  })();
+                  return img;
+              };
+
+              document.addEventListener('click', (e) => {
+                  const a = e.target.closest && e.target.closest('a[download]');
+                  const cap = window.Capacitor;
+                  if (!a || !a.href.startsWith('blob:') || !cap || !cap.Plugins.Share) return;
+                  e.preventDefault();
+                  const name = a.download;
+                  fetch(a.href).then((r) => r.text()).then(async (data) => {
+                      const file = await cap.Plugins.Filesystem.writeFile({ path: name, data, directory: 'CACHE', encoding: 'utf8' });
+                      await cap.Plugins.Share.share({ files: [file.uri] });
+                  }).catch((err) => console.warn('Export:', err));
+              }, true);
+          })();
+          JS
+
+      - name: Create Android project
+        working-directory: build-android
+        run: |
+          cat > package.json <<'JSON'
+          {
+            "name": "redsea-android",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^7.0.0",
+              "@capacitor/android": "^7.0.0",
+              "@capacitor/filesystem": "^7.0.0",
+              "@capacitor/share": "^7.0.0"
+            },
+            "devDependencies": { "@capacitor/cli": "^7.0.0" }
+          }
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.redsea.chartplotter",
+            "appName": "RedSea",
+            "webDir": "www",
+            "backgroundColor": "#1e3a6e",
+            "android": { "allowMixedContent": false }
+          }
+          JSON
+          npm install
+          npx cap add android
+
+      - name: Permissions, screen always on, icon
+        working-directory: build-android
+        run: |
+          python3 -m venv venv
+          ./venv/bin/pip install --quiet pillow
+          cat > configure.py <<'PY'
+          import pathlib, re
+          from PIL import Image
+
+          app = pathlib.Path('android/app/src/main')
+
+          # --- AndroidManifest: permissions + keep screen on handled in MainActivity ---
+          manifest = app / 'AndroidManifest.xml'
+          xml = manifest.read_text()
+          perms = [
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+          ]
+          for p in perms:
+              if p not in xml:
+                  xml = xml.replace('<application', p + '\n    <application', 1)
+          manifest.write_text(xml)
+
+          # --- MainActivity: keep screen on ---
+          candidates = list((app / 'java').rglob('MainActivity.java'))
+          if not candidates:
+              raise SystemExit('MainActivity.java not found')
+          main = candidates[0]
+          code = main.read_text()
+          if 'FLAG_KEEP_SCREEN_ON' not in code:
+              code = code.replace(
+                  'public class MainActivity extends BridgeActivity {}',
+                  'public class MainActivity extends BridgeActivity {\n'
+                  '    @Override\n'
+                  '    public void onCreate(android.os.Bundle savedInstanceState) {\n'
+                  '        super.onCreate(savedInstanceState);\n'
+                  '        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n'
+                  '    }\n'
+                  '}'
+              )
+              main.write_text(code)
+
+          # --- Icons / splash (adaptive + legacy) ---
+          src = Image.open('www/icon-512.png').convert('RGBA')
+
+          def save_square(img, size, dest):
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              img.resize((size, size), Image.LANCZOS).convert('RGB').save(dest)
+
+          # Legacy launcher icons
+          densities = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+          for d, s in densities.items():
+              save_square(src, s, app / f'res/mipmap-{d}/ic_launcher.png')
+              save_square(src, s, app / f'res/mipmap-{d}/ic_launcher_round.png')
+
+          # Adaptive foreground (108dp) + background color already in ic_launcher_background.xml
+          fg_densities = {'mdpi': 108, 'hdpi': 162, 'xhdpi': 216, 'xxhdpi': 324, 'xxxhdpi': 432}
+          for d, s in fg_densities.items():
+              canvas = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+              inner = int(s * 0.66)
+              canvas.alpha_composite(src.resize((inner, inner), Image.LANCZOS),
+                                     ((s - inner) // 2, (s - inner) // 2))
+              dest = app / f'res/mipmap-{d}/ic_launcher_foreground.png'
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              canvas.save(dest)
+
+          # Splash screens
+          for d, s in {'mdpi': 480, 'hdpi': 720, 'xhdpi': 960, 'xxhdpi': 1440, 'xxxhdpi': 1920}.items():
+              canvas = Image.new('RGBA', (s, s), '#1e3a6e')
+              inner = int(s * 0.30)
+              canvas.alpha_composite(src.resize((inner, inner), Image.LANCZOS),
+                                     ((s - inner) // 2, (s - inner) // 2))
+              dest = app / f'res/drawable-{d}/splash.png'
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              canvas.convert('RGB').save(dest)
+          PY
+          ./venv/bin/python configure.py
+
+      - name: Build unsigned APK
+        working-directory: build-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release-unsigned.apk \
+             "$GITHUB_WORKSPACE/RedSea.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedSea-apk
+          path: RedSea.apk
