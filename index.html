@@ -1733,16 +1733,16 @@ applyTheme(notify = true) {
         if (!this.userLocationMarker) {
             const icon = L.divIcon({
                 className: '',
-                html: `<div style="position:relative;width:40px;height:40px;">
-                    <div style="position:absolute;inset:0;border-radius:50%;background:rgba(56,176,0,0.18);border:2px solid #38b000;"></div>
-                    <div class="nav-arrow-rot" style="position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;transform:rotate(0deg);">
-                        <svg viewBox="0 0 24 24" style="width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6));">
-                            <polygon points="12,2 18,20 12,15 6,20" fill="#38b000" stroke="#fff" stroke-width="1.5"/>
+                html: `<div style="position:relative;width:48px;height:48px;">
+                    <div style="position:absolute;inset:2px;border-radius:50%;background:rgba(14,165,233,0.2);border:2px solid #fff;box-shadow:0 0 0 2px #0f766e;"></div>
+                    <div class="nav-arrow-rot" style="position:absolute;top:50%;left:50%;width:36px;height:36px;margin:-18px 0 0 -18px;transform:rotate(${this.arrowRot || 0}deg);">
+                        <svg viewBox="0 0 24 24" style="width:100%;height:100%;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.8));">
+                            <polygon points="12,1 21,22 12,17 3,22" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
                         </svg>
                     </div>
                 </div>`,
-                iconSize: [40, 40],
-                iconAnchor: [20, 20]
+                iconSize: [48, 48],
+                iconAnchor: [24, 24]
             });
             this.userLocationMarker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: false }).addTo(this.map);
         } else {
