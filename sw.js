@@ -1,6 +1,4 @@
-nsistent from source
-
-const CACHE_NAME = 'redsea-v2-cache-v34';
+const CACHE_NAME = 'redsea-v2-cache-v37';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -65,3 +63,31 @@ self.addEventListener('fetch', (event) => {
             .catch(() => caches.match(event.request))
     );
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

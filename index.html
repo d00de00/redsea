@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#1e3a6e">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
@@ -33,11 +33,26 @@
         .btn-navy-sq { background-color: #1f3c73; color: #fff; }
         .btn-grey-sq { background-color: #828790; color: #fff; }
         .info-pill { background: rgba(212,219,226,0.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 10px; padding: 6px 12px; min-width: 130px; box-shadow: 0 2px 6px rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.6); color: #781212; font-weight: 800; font-size: 13px; line-height: 1.35; text-align: center; direction: rtl; }
-        .circle-tool-btn { width: 44px; height: 44px; border-radius: 50%; border: 2.2px solid #fff; box-shadow: 0 3px 9px rgba(0,0,0,0.38); display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; transition: transform 0.12s ease; flex-shrink: 0; }
-        .circle-tool-btn:active { transform: scale(0.9); }
+        .circle-tool-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; transition: transform 0.12s ease; flex-shrink: 0; }
+        .circle-tool-btn { 
+    width: 44px; 
+    height: 44px; 
+    border-radius: 12px; /* تحويل الشكل إلى مربع بزوايا دائرية */
+    border: 1.5px solid rgba(255,255,255,0.4); 
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35); 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    color: #fff; 
+    cursor: pointer; 
+    transition: transform 0.12s ease; 
+    flex-shrink: 0; 
+    background-color: #2d3139; /* اللون الرمادي الداكن المطابق للأزرار اليسرى */
+}
         .circle-blue { background-color: #1e4587; }
         .circle-grey { background-color: #848991; }
         .circle-active { background-color: #38b000 !important; border-color: #fff !important; animation: pulse-ring 1.5s infinite; }
+        #themeToggleBtn.circle-active { animation: none; }
         @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(56,176,0,0.6); } 70% { box-shadow: 0 0 0 10px rgba(56,176,0,0); } 100% { box-shadow: 0 0 0 0 rgba(56,176,0,0); } }
         .center-red-reticle { pointer-events: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 20; width: 50px; height: 50px; }
         .custom-scale-box { position: absolute; bottom: calc(16px + var(--sab)); left: calc(16px + var(--sal)); z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center; direction: ltr; }
@@ -241,7 +256,14 @@
         }
         @media (max-height: 600px) { .circle-tool-btn { width: 40px; height: 40px; } .top-sq-btn { width: 40px; height: 40px; } .info-pill { font-size: 12px; padding: 5px 10px; min-width: 120px; } }
         .depth-label-only { background: transparent !important; border: 0 !important; color: #0f172a; font-family: 'Roboto Condensed', 'Cairo', sans-serif; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 4px #fff; pointer-events: none; }
-    </style>
+            /* إزالة الحدود والظلال من جميع الأزرار */
+        button,
+        button.circle-tool-btn.circle-active,
+        button.top-sq-btn.gps-on,
+        button.sail-btn {
+            border: none !important;
+            box-shadow: none !important;
+        }</style>
 </head>
 <body class="relative w-screen h-screen overflow-hidden">
 
@@ -291,19 +313,16 @@
         <div class="pill-dist-ref">0.00 كلم</div>
         <div class="pill-bearing-ref">0°</div>
     </div>
-    <div class="info-pill flex justify-around items-center" style="color:#1e3a6e;">
+    <div class="info-pill flex flex-col gap-1" style="color:#1e3a6e;">
+        <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">المتبقي: </span><span class="rem-dist-ref font-black text-[11px] text-amber-700">0.00 كم</span></div>
+        <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">الوصول: </span><span class="eta-text-ref font-black text-[11px] text-emerald-700">--</span></div>
+    </div>    <div class="info-pill flex justify-around items-center" style="color:#1e3a6e;">
         <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">السرعة</span><span class="nav-speed-ref font-black text-xs flex items-center gap-1"><i class="fa-solid fa-gauge text-cyan-700"></i> 0.0 كم/س</span></div>
         <div class="w-px h-5 bg-gray-400/40 mx-1.5"></div>
         <div class="flex flex-col items-center"><span class="text-[9px] text-gray-600 font-bold uppercase leading-none mb-1">المسار</span><span class="nav-course-ref font-black text-xs flex items-center gap-1"><i class="fa-solid fa-compass text-sky-600"></i> --°</span></div>
     </div>
-    <div class="info-pill cursor-pointer flex flex-col gap-1" style="color:#1e3a6e;" onclick="app.toggleCompass()" title="تفعيل البوصلة">
-        <div class="flex justify-center items-center gap-2 w-full py-1">
-            <span class="text-[9px] text-gray-600 font-bold uppercase leading-none">درجة البوصلة</span>
-            <span class="compass-degree-ref font-black text-sm flex items-center gap-1"><i class="fa-solid fa-compass text-sky-600"></i> --°</span>
-        </div>
-        <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">المتبقي: </span><span class="rem-dist-ref font-black text-[11px] text-amber-700">0.00 كم</span></div>
-        <div class="w-full border-t border-gray-400/30 pt-0.5 text-center"><span class="text-[9px] text-gray-600 font-bold uppercase">الوصول: </span><span class="eta-text-ref font-black text-[11px] text-emerald-700">--</span></div>
-    </div>
+
+
 </div>
 
 <!-- ================= الأدوات الجانبية المشتركة ================= -->
@@ -318,25 +337,38 @@
     </button><button onclick="app.openMpUploadModal()" class="circle-tool-btn circle-blue" title="الطبقات والخرائط"><i class="fa-solid fa-layer-group text-lg"></i></button>
 </div>
 
-<!-- لوحة تصنيف الموقع المحفوظ -->
-<div id="saveLocationPanel" dir="rtl" style="display:none;position:fixed;right:66px;top:calc(74px + var(--sat));z-index:50;width:190px;padding:12px;background:rgba(255,255,255,.97);border:1px solid rgba(30,69,135,.22);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.24);backdrop-filter:blur(10px);">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <strong style="font-size:13px;color:#17345f;">حفظ موقع جديد</strong>
-        <button onclick="app.closeSaveLocationPanel()" aria-label="إغلاق" style="border:0;background:#e8eef7;color:#17345f;border-radius:8px;width:25px;height:25px;font-size:17px;line-height:1;">×</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button onclick="app.saveMarkerCategory('fish')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🐟</span><b style="font-size:12px;">سمكة</b>
-        </button>
-        <button onclick="app.saveMarkerCategory('dive')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🤿</span><b style="font-size:12px;">غوص</b>
-        </button>
-        <button onclick="app.saveMarkerCategory('swim')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🏊</span><b style="font-size:12px;">سباحة</b>
-        </button>
-        <button onclick="app.saveMarkerCategory('fishing')" style="border:1px solid #d8e2ef;background:#f4f8ff;border-radius:11px;padding:10px 4px;color:#17345f;font-family:inherit;">
-            <span style="display:block;font-size:25px;">🎣</span><b style="font-size:12px;">صيد</b>
-        </button>
+<!-- نافذة حفظ موقع جديد -->
+<div id="saveLocationPanel" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4" dir="rtl" onclick="if(event.target===this)app.closeSaveLocationPanel()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 text-slate-900 shadow-2xl max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <h3 class="font-extrabold text-base flex items-center gap-2 text-[#17345f]"><i class="fa-solid fa-location-dot text-cyan-600"></i> حفظ موقع جديد</h3>
+            <button onclick="app.closeSaveLocationPanel()" aria-label="إغلاق" class="text-slate-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <label for="saveLocationName" class="block text-xs text-slate-600 font-bold py-2">اسم الموقع — قابل للتعديل</label>
+        <input id="saveLocationName" type="text" maxlength="60" class="w-full rounded-lg border border-slate-300 px-3 py-2 mb-3 text-sm text-slate-900" value="001" aria-label="اسم الموقع" />
+        <p class="text-[11px] text-slate-500 font-bold pb-2">اختر أيقونة لحفظ الموقع الحالي</p>
+        <div class="grid grid-cols-4 justify-items-center gap-2">
+            <button type="button" title="سمكة" aria-label="سمكة" onclick="app.saveMarkerCategory('fish')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🐟</button>
+            <button type="button" title="غوص" aria-label="غوص" onclick="app.saveMarkerCategory('dive')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🤿</button>
+            <button type="button" title="سباحة" aria-label="سباحة" onclick="app.saveMarkerCategory('swim')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🏊</button>
+            <button type="button" title="صيد" aria-label="صيد" onclick="app.saveMarkerCategory('fishing')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🎣</button>
+            <button type="button" title="مرسى" aria-label="مرسى" onclick="app.saveMarkerCategory('anchorage')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">⚓</button>
+            <button type="button" title="شعاب مرجانية" aria-label="شعاب مرجانية" onclick="app.saveMarkerCategory('reef')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🪸</button>
+            <button type="button" title="خطر أو عائق" aria-label="خطر أو عائق" onclick="app.saveMarkerCategory('danger')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">⚠️</button>
+            <button type="button" title="شاطئ" aria-label="شاطئ" onclick="app.saveMarkerCategory('beach')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🏖️</button>
+            <button type="button" title="رصيف" aria-label="رصيف" onclick="app.saveMarkerCategory('dock')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🛟</button>
+            <button type="button" title="منارة" aria-label="منارة" onclick="app.saveMarkerCategory('lighthouse')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🗼</button>
+            <button type="button" title="حطام سفينة" aria-label="حطام سفينة" onclick="app.saveMarkerCategory('wreck')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🚢</button>
+            <button type="button" title="وقود" aria-label="وقود" onclick="app.saveMarkerCategory('fuel')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">⛽</button>
+            <button type="button" title="مطعم" aria-label="مطعم" onclick="app.saveMarkerCategory('food')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🍽️</button>
+            <button type="button" title="فندق" aria-label="فندق" onclick="app.saveMarkerCategory('hotel')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🏨</button>
+            <button type="button" title="مخيم" aria-label="مخيم" onclick="app.saveMarkerCategory('camp')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">⛺</button>
+            <button type="button" title="جزيرة" aria-label="جزيرة" onclick="app.saveMarkerCategory('island')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🏝️</button>
+            <button type="button" title="دلافين" aria-label="دلافين" onclick="app.saveMarkerCategory('dolphin')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🐬</button>
+            <button type="button" title="قارب" aria-label="قارب" onclick="app.saveMarkerCategory('boat')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">🚤</button>
+            <button type="button" title="نقطة تصوير" aria-label="نقطة تصوير" onclick="app.saveMarkerCategory('photo')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">📷</button>
+            <button type="button" title="مياه عذبة" aria-label="مياه عذبة" onclick="app.saveMarkerCategory('water')" class="h-11 w-11 rounded-xl bg-sky-50 text-2xl text-[#17345f]">💧</button>
+        </div>
     </div>
 </div>
 
@@ -1799,12 +1831,17 @@ applyTheme(notify = true) {
     openSaveLocationPanel() {
         const panel = document.getElementById('saveLocationPanel');
         if (!panel) return;
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        const nameInput = document.getElementById('saveLocationName');
+        if (nameInput) nameInput.value = String(Object.keys(this.customMarkers).length + 1).padStart(3, '0');
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
     },
 
     closeSaveLocationPanel() {
         const panel = document.getElementById('saveLocationPanel');
-        if (panel) panel.style.display = 'none';
+        if (!panel) return;
+        panel.classList.remove('flex');
+        panel.classList.add('hidden');
     },
 
     saveMarkerCategory(categoryKey) {
@@ -1812,17 +1849,33 @@ applyTheme(notify = true) {
             fish: { icon: '🐟', name: 'سمكة' },
             dive: { icon: '🤿', name: 'غوص' },
             swim: { icon: '🏊', name: 'سباحة' },
-            fishing: { icon: '🎣', name: 'صيد' }
+            fishing: { icon: '🎣', name: 'صيد' },
+            anchorage: { icon: '⚓', name: 'مرسى' },
+            reef: { icon: '🪸', name: 'شعاب' },
+            danger: { icon: '⚠️', name: 'خطر' },
+            beach: { icon: '🏖️', name: 'شاطئ' },
+            dock: { icon: '🛟', name: 'رصيف' },
+            lighthouse: { icon: '🗼', name: 'منارة' },
+            wreck: { icon: '🚢', name: 'حطام سفينة' },
+            fuel: { icon: '⛽', name: 'وقود' },
+            food: { icon: '🍽️', name: 'مطعم' },
+            hotel: { icon: '🏨', name: 'فندق' },
+            camp: { icon: '⛺', name: 'مخيم' },
+            island: { icon: '🏝️', name: 'جزيرة' },
+            dolphin: { icon: '🐬', name: 'دلافين' },
+            boat: { icon: '🚤', name: 'قارب' },
+            photo: { icon: '📷', name: 'نقطة تصوير' },
+            water: { icon: '💧', name: 'مياه عذبة' }
         };
         const category = categories[categoryKey];
         if (!category) return;
         const c = this.map.getCenter();
-        const defaultName = `${category.name} ${Object.keys(this.customMarkers).length + 1}`;
-        const label = prompt('اكتب اسم الموقع:', defaultName);
+        const nameInput = document.getElementById('saveLocationName');
+        const label = nameInput ? nameInput.value.trim() : '';
+        if (!label) { this.showToast('اكتب اسم الموقع أولاً'); return; }
         this.closeSaveLocationPanel();
-        if (label === null || !label.trim()) return;
-        this.addEditableMarker([c.lat, c.lng], label.trim(), category.icon, true, null, categoryKey);
-        this.showToast(`${category.icon} تم حفظ: ${label.trim()}`);
+        this.addEditableMarker([c.lat, c.lng], label, category.icon, true, null, categoryKey);
+        this.showToast(`${category.icon} تم حفظ: ${label}`);
     },
 
     markerPopupContent(id, latlng) {
