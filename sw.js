@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redsea-v2-cache-v43';
+const CACHE_NAME = 'redsea-v2-cache-v38';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -7,30 +7,11 @@ const CORE_ASSETS = [
     './icon-192.png',
     './icon-512.png'
 ];
-const EXTERNAL_ASSETS = [
-    'https://cdn.tailwindcss.com',
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-    'https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
-    'https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Roboto+Condensed:wght@700;800&display=swap'
-];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(async (cache) => {
-                await cache.addAll(CORE_ASSETS);
-                await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
-                    const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), 8000);
-                    try {
-                        const request = new Request(asset, { signal: controller.signal });
-                        const response = await fetch(request);
-                        if (response && (response.status === 200 || response.type === 'opaque')) await cache.put(request, response);
-                    } finally { clearTimeout(timer); }
-                }));
-            })
+            .then((cache) => cache.addAll(CORE_ASSETS))
             .then(() => self.skipWaiting())
     );
 });
@@ -57,10 +38,10 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             caches.match(event.request).then((cached) => {
                 if (cached) return cached;
-                return fetch(event.request).then(async (response) => {
+                return fetch(event.request).then((response) => {
                     if (response && response.status === 200) {
                         const copy = response.clone();
-                        await caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
                     }
                     return response;
                 }).catch(() => caches.match('./index.html'));
@@ -69,20 +50,19 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // للموارد الخارجية (CDN / خرائط / طقس): الشبكة أولاً وتُستخدم النسخة المحفوظة عند الانقطاع.
+    // للموارد الخارجية (CDN / خرائط / طقس): شبكة أولاً مع احتياط من الكاش
     event.respondWith(
         fetch(event.request)
-            .then(async (response) => {
-                if (response && (response.status === 200 || response.type === 'opaque')) {
+            .then((response) => {
+                if (response && response.status === 200) {
                     const copy = response.clone();
-                    await caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
                 }
                 return response;
             })
             .catch(() => caches.match(event.request))
     );
 });
-
 
 
 
