@@ -1325,7 +1325,7 @@ applyTheme(notify = true) {
     async shareTrackById(id) {
         const track = this.savedTracks.find(t => Number(t.id) === Number(id));
         if (!track) return;
-        const text = `رحلة ${track.name} على RedSea — المسافة ${this.fmtDist(Number(track.distance) || this.pathLength(track.points)}), عدد النقاط ${track.points.length}`;
+        const text = `رحلة ${track.name} على RedSea — المسافة ${this.fmtDist(Number(track.distance) || this.pathLength(track.points))}), عدد النقاط ${track.points.length}`;
         try {
             if (navigator.share) await navigator.share({ title: track.name || 'رحلة RedSea', text });
             else { await this.copyShareText(text); this.showToast('📋 نُسخ ملخص الرحلة'); }
