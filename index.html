@@ -530,7 +530,8 @@
             </div>
             <hr class="border-white/20 my-3">
             <div id="uploadedMapsList" class="flex flex-col gap-2 max-h-36 overflow-y-auto mb-3"><div class="text-[10px] text-sky-200 text-center py-2">لا توجد خرائط مرفوعة.</div></div>
-            <label class="bg-amber-500 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-upload"></i><span>رفع ملف (OSM/GeoJSON/MP)</span><input type="file" accept="*/*" class="hidden" onchange="app.handleMpFileUpload(event)"></label>
+            <label class="bg-amber-500 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-upload"></i><span>رفع خريطة (Garmin IMG / OSM / GeoJSON / MP)</span><input type="file" accept=".img,.gmap,.gmapsupp,.osm,.xml,.geojson,.json,.mp,.txt,.mbtiles,.sqlitedb,*/*" class="hidden" onchange="app.handleMpFileUpload(event)"></label>
+            <p class="text-[9px] text-sky-200 text-center leading-relaxed">يدعم ملفات Garmin IMG الكلاسيكية غير المقفلة. يلزم الإنترنت لأول تحويل، ثم تُحفظ النسخة المحوّلة للعمل دون اتصال.</p>
             <button onclick="app.exportToMP()" class="bg-[#1e4587] border border-sky-300 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-download"></i><span>تصدير .mp</span></button>
             <button onclick="app.clearMpMapData()" class="bg-[#d90429] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 w-full"><i class="fa-solid fa-trash-can"></i><span>حذف كل البيانات</span></button>
         </div>
@@ -584,6 +585,7 @@ const app = {
     currentHeadingDeg: null,
     pubgDisplayDeg: 0,
     uploadedMaps: {},
+    garminPyodidePromise: null,
     refPoint: [21.008971, 39.255416],
     homePort: [21.008971, 39.255416],
     compassActive: false,
@@ -2404,11 +2406,12 @@ applyTheme(notify = true) {
         });
     },
 
-    async saveUploadedMapFile(file) {
+    async saveUploadedMapFile(file, convertedGeoJSON = null) {
         try {
             const db = await this.openUploadedMapsDB();
             const transaction = db.transaction('maps', 'readwrite');
-            transaction.objectStore('maps').put({ name: file.name, type: file.type || '', lastModified: file.lastModified || Date.now(), blob: file.slice(0, file.size, file.type || '') });
+            const storedBlob = convertedGeoJSON ? new Blob([convertedGeoJSON], { type: 'application/geo+json' }) : file.slice(0, file.size, file.type || '');
+            transaction.objectStore('maps').put({ name: file.name, type: convertedGeoJSON ? 'application/geo+json' : (file.type || ''), lastModified: file.lastModified || Date.now(), blob: storedBlob, garminConverted: !!convertedGeoJSON });
             await new Promise((resolve, reject) => {
                 transaction.oncomplete = resolve;
                 transaction.onerror = () => reject(transaction.error || new Error('تعذر حفظ الخريطة'));
@@ -2465,6 +2468,7 @@ applyTheme(notify = true) {
                     file = saved.blob;
                     Object.defineProperty(file, 'name', { value: saved.name, configurable: true });
                 }
+                if (saved.garminConverted) file.redseaConvertedGeoJSON = await this.readFileAsText(file);
                 await this.handleMpFileUpload({ target: { files: [file], value: '' } }, false);
             }
         } finally {
@@ -2533,6 +2537,27 @@ applyTheme(notify = true) {
                 this.showToast(`✅ ${name}`);
             } else if (ext === 'osm' || ext === 'xml') {
                 await this.handleOSMFile(file, name);
+            } else if (['img', 'gmap', 'gmapsupp'].includes(ext)) {
+                const geojsonText = file.redseaConvertedGeoJSON || await this.convertGarminImg(file);
+                const gj = JSON.parse(geojsonText);
+                if (!gj.features || !gj.features.length) throw new Error('لا تحتوي الخريطة على عناصر قابلة للعرض');
+                gj.features.forEach(feature => {
+                    const props = feature.properties || (feature.properties = {});
+                    if (props.type_hex) props.mp_type = props.type_hex;
+                    if (props.label && !props.name) props.name = props.label;
+                });
+                const layer = L.geoJSON(gj, {
+                    style: feature => {
+                        const color = getGeoJSONColor(feature.properties);
+                        const polygon = ['Polygon', 'MultiPolygon'].includes(feature.geometry && feature.geometry.type);
+                        return { color, fillColor: polygon ? (getMPPolygonColor(feature.properties?.mp_type) || '#bde3fa') : color, fillOpacity: polygon ? 0.45 : 0.85, weight: polygon ? 1 : 2 };
+                    },
+                    pointToLayer: (feature, latlng) => L.circleMarker(latlng, { radius: 4, color: getGeoJSONColor(feature.properties), fillColor: getGeoJSONColor(feature.properties), fillOpacity: 0.9, weight: 1 })
+                });
+                this.uploadedMaps[name] = { layer, visible: true };
+                layer.addTo(this.map);
+                file.redseaConvertedGeoJSON = geojsonText;
+                this.showToast(`✅ خريطة Garmin: ${gj.features.length} عنصر`);
             } else if (ext === 'mp' || ext === 'txt') {
                 await this.handleMPFile(file, name);
             } else if (ext === 'sqlitedb' || ext === 'mbtiles') {
@@ -2543,7 +2568,7 @@ applyTheme(notify = true) {
                 return;
             }
             this.renderUploadedMaps();
-            if (persist && this.uploadedMaps[name]) this.saveUploadedMapFile(file);
+            if (persist && this.uploadedMaps[name]) this.saveUploadedMapFile(file, file.redseaConvertedGeoJSON || null);
             const up = this.uploadedMaps[name];
             if (persist) {
                 if (up && this.currentBaseMap !== 'uploaded') this.switchBaseMap('uploaded');
@@ -2553,9 +2578,68 @@ applyTheme(notify = true) {
             }
         } catch (e) {
             console.error(e);
-            this.showToast('❌ فشل تحميل الملف');
+            this.showToast(`❌ ${e.message || 'فشل تحميل الملف'}`);
         }
         event.target.value = '';
+    },
+
+    async convertGarminImg(file) {
+        if (!file.redseaConvertedGeoJSON && file.size > 32 * 1024 * 1024) throw new Error('حجم ملف Garmin يتجاوز الحد المدعوم (32 MB)');
+        this.showToast('⏳ جار تجهيز قارئ Garmin IMG (يلزم اتصال بالإنترنت أول مرة)');
+        if (!this.garminPyodidePromise) {
+            this.garminPyodidePromise = (async () => {
+                const scriptUrl = 'https://cdn.jsdelivr.net/pyodide/v0.28.2/full/pyodide.js';
+                if (typeof window.loadPyodide !== 'function') {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = scriptUrl;
+                        script.onload = resolve;
+                        script.onerror = () => reject(new Error('تعذر تنزيل محرك التحويل. اتصل بالإنترنت ثم أعد المحاولة.'));
+                        document.head.appendChild(script);
+                    });
+                }
+                return window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.28.2/full/' });
+            })().catch(error => { this.garminPyodidePromise = null; throw error; });
+        }
+        const pyodide = await this.garminPyodidePromise;
+        if (!pyodide.__redseaGarminParserReady) {
+            const response = await fetch('./garmin_img.py');
+            if (!response.ok) throw new Error('ملف قارئ Garmin غير موجود في نسخة التطبيق');
+            pyodide.FS.writeFile('/garmin_img.py', await response.text());
+            await pyodide.runPythonAsync("import sys; sys.path.insert(0, '/'); import garmin_img");
+            pyodide.__redseaGarminParserReady = true;
+        }
+        const bytes = new Uint8Array(await this.readFileAsArrayBuffer(file));
+        pyodide.FS.writeFile('/redsea-map.img', bytes);
+        try {
+            const result = await pyodide.runPythonAsync(`
+import json
+from garmin_img import open_img
+img = open_img('/redsea-map.img')
+maps = list(img) if hasattr(img, 'submaps') else [img]
+if maps and all(item.metadata.locked for item in maps):
+    raise ValueError('Locked Garmin IMG map')
+features = []
+for map_index, item in enumerate(maps):
+    if item.metadata.locked:
+        continue
+    out_path = f'/redsea-map-{map_index}.geojson'
+    item.export_geojson(out_path)
+    with open(out_path, encoding='utf-8') as geojson_file:
+        data = json.load(geojson_file)
+    for feature in data.get('features', []):
+        feature.setdefault('properties', {})['source_map'] = item.get_display_name()
+        features.append(feature)
+json.dumps({'type': 'FeatureCollection', 'features': features}, ensure_ascii=False)
+`);
+            const geojson = typeof result === 'string' ? result : result.toString();
+            if (!JSON.parse(geojson).features.length) throw new Error('لا توجد عناصر قابلة للعرض في هذا الملف');
+            return geojson;
+        } catch (error) {
+            const detail = String(error && error.message || error);
+            if (/NT|classic IMG|No classic|locked/i.test(detail)) throw new Error('هذه خريطة Garmin حديثة/NT أو مقفلة. يلزم ملف IMG كلاسيكي غير مقفل.');
+            throw error;
+        }
     },
 
     async handleOSMFile(file, name) {

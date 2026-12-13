@@ -1,7 +1,8 @@
-const CACHE_NAME = 'redsea-v2-cache-v43';
+const CACHE_NAME = 'redsea-v2-cache-v44';
 const CORE_ASSETS = [
     './',
     './index.html',
+    './garmin_img.py',
     './color.js',
     './manifest.json',
     './icon-192.png',
