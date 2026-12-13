@@ -22,9 +22,13 @@ self.addEventListener('install', (event) => {
             .then(async (cache) => {
                 await cache.addAll(CORE_ASSETS);
                 await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
-                    const request = new Request(asset);
-                    const response = await fetch(request);
-                    if (response && (response.status === 200 || response.type === 'opaque')) await cache.put(request, response);
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 8000);
+                    try {
+                        const request = new Request(asset, { signal: controller.signal });
+                        const response = await fetch(request);
+                        if (response && (response.status === 200 || response.type === 'opaque')) await cache.put(request, response);
+                    } finally { clearTimeout(timer); }
                 }));
             })
             .then(() => self.skipWaiting())
@@ -65,16 +69,16 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // للموارد الخارجية (CDN / خرائط / طقس): شبكة أولاً مع احتياط من الكاش
+    // للموارد الخارجية (CDN / خرائط / طقس): الشبكة أولاً وتُستخدم النسخة المحفوظة عند الانقطاع.
     event.respondWith(
-        caches.match(event.request).then((cached) => cached || fetch(event.request)
+        fetch(event.request)
             .then(async (response) => {
                 if (response && (response.status === 200 || response.type === 'opaque')) {
                     const copy = response.clone();
                     await caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
                 }
                 return response;
-            }))
+            })
             .catch(() => caches.match(event.request))
     );
 });
