@@ -1081,7 +1081,7 @@ applyTheme(notify = true) {
             Object.keys(savedMarkers).forEach(id => {
                 try {
                     const it = savedMarkers[id];
-                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null, it.category || null);
+                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null, it.category || null, Number.isSafeInteger(Number(id)) ? Number(id) : null);
                 } catch (e) { console.warn('marker', e); }
             });
         }
@@ -1179,7 +1179,13 @@ applyTheme(notify = true) {
     },
 
     startTrackRecording() {
-        if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+        if (!navigator.geolocation) {
+            this.gpsActive = false;
+            this.setGpsVisualState(false);
+            this.pauseTrackRecording();
+            this.showToast('⚠️ لا يدعم GPS');
+            return;
+        }
         const nameInput = document.getElementById('trackNameInput');
         if (!this.trackDraft) {
             const name = (nameInput && nameInput.value.trim()) || ('رحلة ' + new Date().toLocaleString('ar-SA'));
@@ -1427,9 +1433,8 @@ applyTheme(notify = true) {
         const lngStr = `${Math.abs(c.lng).toFixed(6)} ${c.lng >= 0 ? 'ق' : 'غ'}`;
         const d = this.map.distance(this.refPoint, [c.lat, c.lng]);
         const b = Math.round(this.calculateBearing(this.refPoint[0], this.refPoint[1], c.lat, c.lng));
-        const activeBearing = (this.currentHeadingDeg != null && !isNaN(this.currentHeadingDeg)) ? Math.round(this.currentHeadingDeg) : b;
         const distStr = `${(d / 1000).toFixed(2)} كلم • ${(d / 1852).toFixed(2)} نم`;
-        const bearingStr = `${activeBearing}°`;
+        const bearingStr = `${b}°`;
 
         document.querySelectorAll('.pill-lat-ref').forEach(el => { el.textContent = latStr; });
         document.querySelectorAll('.pill-lng-ref').forEach(el => { el.textContent = lngStr; });
@@ -1438,7 +1443,7 @@ applyTheme(notify = true) {
         const compassHeading = Number.isFinite(this.currentHeadingDeg) ? `${Math.round((this.currentHeadingDeg + 360) % 360)}°` : '--°';
         document.querySelectorAll('.compass-degree-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${compassHeading}`; });
 
-        if (!this.compassActive) this.updatePubgCompass(activeBearing, false);
+        if (!this.compassActive) this.updatePubgCompass(b, false);
         this.updateScale();
     },
 
@@ -1727,6 +1732,8 @@ applyTheme(notify = true) {
             this.compassRotation = 0;
             this.currentHeadingDeg = null;
             this.updateHeadingLine();
+            if (this.map && typeof this.map.setBearing === 'function') this.map.setBearing(0, { animate: true, duration: 0.35 });
+            this.lastAppliedMapBearing = 0;
             this.scheduleHudUpdate();
             this.showToast('🧭 تثبيت الشمال');
         } else {
@@ -2010,13 +2017,21 @@ applyTheme(notify = true) {
         } else {
             this.setGpsVisualState(false);
             this.stopLiveNavigation();
+            this.clearCurrentLocation();
+            this.pauseTrackRecording();
             this.showToast('🛰️ GPS موقوف');
         }
     },
 
     /* ================= الملاحة الحية ================= */
     startLiveNavigation() {
-        if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+        if (!navigator.geolocation) {
+            this.gpsActive = false;
+            this.setGpsVisualState(false);
+            this.pauseTrackRecording();
+            this.showToast('⚠️ لا يدعم GPS');
+            return;
+        }
         if (this.liveWatchId != null) return;
         this.liveWatchId = navigator.geolocation.watchPosition(
             (pos) => this.handlePositionUpdate(pos),
@@ -2026,11 +2041,9 @@ applyTheme(notify = true) {
                     this.showToast('⚠️ رفض إذن الموقع');
                     this.gpsActive = false;
                     this.setGpsVisualState(false);
-                    this.trackActive = false;
-                    if (this.trackTimer) { clearInterval(this.trackTimer); this.trackTimer = null; }
-                    const trackButton = document.getElementById('trackBtn');
-                    if (trackButton) trackButton.classList.remove('circle-active');
-                    this.updateTrackPanel();
+                    this.stopLiveNavigation();
+                    this.clearCurrentLocation();
+                    this.pauseTrackRecording();
                 }
             },
             { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
@@ -2042,6 +2055,29 @@ applyTheme(notify = true) {
             navigator.geolocation.clearWatch(this.liveWatchId);
             this.liveWatchId = null;
         }
+    },
+
+    clearCurrentLocation() {
+        this.currentUserLatLng = null;
+        this.currentHeadingDeg = null;
+        this.smoothSpeedMs = null;
+        if (this.userLocationMarker && this.map) this.map.removeLayer(this.userLocationMarker);
+        if (this.userAccuracyCircle && this.map) this.map.removeLayer(this.userAccuracyCircle);
+        this.userLocationMarker = null;
+        this.userAccuracyCircle = null;
+        document.querySelectorAll('.nav-speed-ref').forEach(el => { el.innerHTML = '<i class="fa-solid fa-gauge text-cyan-700"></i> -- كم/س'; });
+        document.querySelectorAll('.nav-course-ref').forEach(el => { el.innerHTML = '<i class="fa-solid fa-compass text-sky-600"></i> --°'; });
+        this.updateHud();
+    },
+
+    pauseTrackRecording() {
+        if (!this.trackActive) return;
+        this.trackActive = false;
+        if (this.trackTimer) { clearInterval(this.trackTimer); this.trackTimer = null; }
+        const btn = document.getElementById('trackBtn');
+        if (btn) btn.classList.remove('circle-active');
+        this.saveTrackDraft();
+        this.updateTrackPanel();
     },
 
     // تدوير الخريطة مثل وضع الملاحة في Google Maps: اتجاه الحركة للأعلى.
@@ -2240,8 +2276,9 @@ applyTheme(notify = true) {
         this.showToast('✏️ تم تغيير اسم الموقع');
     },
 
-    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null, category = null) {
-        const id = ++this.markerIdCounter;
+    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null, category = null, stableId = null) {
+        const id = Number.isSafeInteger(stableId) && stableId > 0 ? stableId : this.markerIdCounter + 1;
+        this.markerIdCounter = Math.max(this.markerIdCounter, id);
         const markerColor = color || '#1e4587';
         const iconHtml = this.iconGlyph(icon);
         const iconObj = L.divIcon({
@@ -2521,108 +2558,48 @@ applyTheme(notify = true) {
     },
 
     createDepthLabelLayer(points, contours, rocks) {
-        const DepthLabelLayer = L.Layer.extend({
-            initialize(items, lines, rockPoints) {
-                this._items = items.map(item => ({ latlng: L.latLng(item.latlng), label: item.label }));
-                this._contours = lines.map(line => {
-                    const index = Math.floor((line.points.length - 1) / 2);
-                    return { first: L.latLng(line.points[index]), second: L.latLng(line.points[index + 1]), label: line.label };
-                });
-                this._rocks = rockPoints.map(point => L.latLng(point));
-                this._bounds = L.latLngBounds([]);
-                this._items.forEach(i => this._bounds.extend(i.latlng));
-                this._contours.forEach(c => { this._bounds.extend(c.first); this._bounds.extend(c.second); });
-                this._rocks.forEach(r => this._bounds.extend(r));
-            },
-            getBounds() { return this._bounds; },
-            onAdd(map) {
-                this._map = map;
-                this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated depth-label-canvas');
-                this._canvas.style.position = 'absolute';
-                this._canvas.style.pointerEvents = 'none';
-                map.getPanes().overlayPane.appendChild(this._canvas);
-                map.on('moveend zoomend resize', this._redraw, this);
-                this._redraw();
-            },
-            onRemove(map) {
-                map.off('moveend zoomend resize', this._redraw, this);
-                L.DomUtil.remove(this._canvas);
-                this._canvas = null;
-            },
-            _redraw() {
-                if (!this._canvas || !this._map) return;
-                const map = this._map;
-                const mapSize = map.getSize();
-                const padX = Math.round(mapSize.x * 0.25), padY = Math.round(mapSize.y * 0.25);
-                const size = L.point(mapSize.x + 2 * padX, mapSize.y + 2 * padY);
-                const ratio = Math.min(window.devicePixelRatio || 1, 2);
-                const canvas = this._canvas;
-                canvas.width = Math.round(size.x * ratio);
-                canvas.height = Math.round(size.y * ratio);
-                canvas.style.width = `${size.x}px`;
-                canvas.style.height = `${size.y}px`;
-                const topLeft = map.containerPointToLayerPoint([-padX, -padY]);
-                L.DomUtil.setPosition(canvas, topLeft);
-                const context = canvas.getContext('2d');
-                context.setTransform(ratio, 0, 0, ratio, 0, 0);
-                context.clearRect(0, 0, size.x, size.y);
-                const bounds = map.getBounds().pad(0.3);
-
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                const scaleStart = map.containerPointToLatLng([0, mapSize.y / 2]);
-                const scaleEnd = map.containerPointToLatLng([70, mapSize.y / 2]);
-                const scaleMeters = map.distance(scaleStart, scaleEnd);
-                const scalePower = Math.pow(10, Math.floor(Math.log10(scaleMeters)));
-                const scaleFactor = scaleMeters / scalePower;
-                const displayedScale = (scaleFactor >= 5 ? 5 : (scaleFactor >= 2 ? 2 : 1)) * scalePower;
-                if (displayedScale <= 500) {
-                    context.font = '900 32px Arial, sans-serif';
-                    context.fillStyle = '#dc2626';
-                    for (const rock of this._rocks) {
-                        if (!bounds.contains(rock)) continue;
-                        const point = map.latLngToLayerPoint(rock);
-                        const x = point.x - topLeft.x;
-                        const y = point.y - topLeft.y;
-                        context.fillText('*', x, y);
-                    }
-                }
-
-                if (map.getZoom() < 13) return;
-                context.lineWidth = 1.5;
-                context.strokeStyle = 'rgba(255,255,255,0.95)';
-                context.fillStyle = '#0f172a';
-                context.font = '100 10px "Roboto Condensed", Cairo, sans-serif';
-                for (const item of this._items) {
-                    if (!bounds.contains(item.latlng)) continue;
-                    const point = map.latLngToLayerPoint(item.latlng);
-                    const x = point.x - topLeft.x;
-                    const y = point.y - topLeft.y;
-                    context.strokeText(item.label, x, y);
-                    context.fillText(item.label, x, y);
-                }
-
-                context.font = '400 8px "Roboto Condensed", Cairo, sans-serif';
-                context.fillStyle = '#49515b';
-                for (const contour of this._contours) {
-                    const first = map.latLngToLayerPoint(contour.first);
-                    const second = map.latLngToLayerPoint(contour.second);
-                    const centerLatLng = L.latLng((contour.first.lat + contour.second.lat) / 2, (contour.first.lng + contour.second.lng) / 2);
-                    if (!bounds.contains(centerLatLng)) continue;
-                    let angle = Math.atan2(second.y - first.y, second.x - first.x);
-                    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
-                    const x = (first.x + second.x) / 2 - topLeft.x;
-                    const y = (first.y + second.y) / 2 - topLeft.y;
-                    context.save();
-                    context.translate(x, y);
-                    context.rotate(angle);
-                    context.strokeText(contour.label, 0, 0);
-                    context.fillText(contour.label, 0, 0);
-                    context.restore();
-                }
-            }
+        const group = L.layerGroup();
+        const labels = [];
+        const makeLabel = (label, size, color) => L.divIcon({
+            className: 'depth-label-marker',
+            html: `<span style="display:block;white-space:nowrap;font:700 ${size}px 'Roboto Condensed',Cairo,sans-serif;color:${color};-webkit-text-stroke:1px rgba(255,255,255,.95);paint-order:stroke fill;">${this.esc(label)}</span>`,
+            iconSize: [1, 1], iconAnchor: [0, 0]
         });
-        return new DepthLabelLayer(points, contours, rocks);
+        points.forEach(item => {
+            const marker = L.marker(item.latlng, { icon: makeLabel(item.label, 10, '#0f172a'), interactive: false, keyboard: false });
+            marker.addTo(group);
+            labels.push({ marker, first: null, second: null });
+        });
+        contours.forEach(line => {
+            const index = Math.floor((line.points.length - 1) / 2);
+            const first = L.latLng(line.points[index]);
+            const second = L.latLng(line.points[index + 1]);
+            const center = L.latLng((first.lat + second.lat) / 2, (first.lng + second.lng) / 2);
+            const marker = L.marker(center, { icon: makeLabel(line.label, 8, '#49515b'), interactive: false, keyboard: false });
+            marker.addTo(group);
+            labels.push({ marker, first, second });
+        });
+        const redraw = () => labels.forEach(item => {
+            const labelElement = item.marker.getElement();
+            if (labelElement) labelElement.style.display = this.map.getZoom() >= 13 ? '' : 'none';
+            if (!item.first) return;
+            const a = this.map.latLngToContainerPoint(item.first);
+            const b = this.map.latLngToContainerPoint(item.second);
+            let angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+            if (angle > 90 || angle < -90) angle += 180;
+            const el = item.marker.getElement()?.querySelector('span');
+            if (el) el.style.transform = `rotate(${angle}deg)`;
+        });
+        group.on('add', () => { this.map.on('move zoom rotate', redraw); redraw(); });
+        group.on('remove', () => this.map.off('move zoom rotate', redraw));
+        rocks.forEach(point => {
+            const scaleStart = this.map.containerPointToLatLng([0, this.map.getSize().y / 2]);
+            const scaleEnd = this.map.containerPointToLatLng([70, this.map.getSize().y / 2]);
+            if (this.map.distance(scaleStart, scaleEnd) > 500) return;
+            const icon = L.divIcon({ className: 'depth-rock-marker', html: '<span style="font:900 32px Arial;color:#dc2626">*</span>', iconSize: [20, 32], iconAnchor: [10, 16] });
+            L.marker(point, { icon, interactive: false, keyboard: false }).addTo(group);
+        });
+        return group;
     },
     async handleMPFile(file, name) {
         let text = await this.readMPFileText(file);
@@ -2637,7 +2614,7 @@ applyTheme(notify = true) {
             const dataKeys = Object.keys(current.fields)
                 .filter(key => /^Data\d+$/i.test(key))
                 .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
-            const data = dataKeys.length ? current.fields[dataKeys[0]] : '';
+            const data = dataKeys.map(key => current.fields[key]).join('\n');
             const coordinates = [...data.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)]
                 .map(match => [Number(match[1]), Number(match[2])])
                 .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
@@ -2669,7 +2646,12 @@ applyTheme(notify = true) {
             const separator = line.indexOf('=');
             if (separator > 0) {
                 const key = line.slice(0, separator).trim();
-                if (/^(Type|Label|Data\d+)$/i.test(key)) current.fields[key] = line.slice(separator + 1).trim();
+                if (/^(Type|Label|Data\d+)$/i.test(key)) {
+                    const value = line.slice(separator + 1).trim();
+                    if (/^Data\d+$/i.test(key) && Object.prototype.hasOwnProperty.call(current.fields, key)) {
+                        current.fields[key] = [].concat(current.fields[key], value);
+                    } else current.fields[key] = value;
+                }
             }
         }
         finishRecord();
