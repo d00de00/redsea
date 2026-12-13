@@ -1027,7 +1027,6 @@ applyTheme(notify = true) {
             Object.values(this.uploadedMaps).forEach(m => {
                 if (m.visible && m.layer && !this.map.hasLayer(m.layer)) m.layer.addTo(this.map);
             });
-            this.fitUploadedBounds();
         }
 
         try { localStorage.setItem('redsea_basemap', type); } catch (e) {}
