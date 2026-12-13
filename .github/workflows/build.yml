@@ -21,7 +21,7 @@ jobs:
       - name: Prepare web files (offline libraries)
         run: |
           mkdir -p build-ios/www/vendor
-          cp index.html color.js manifest.json icon-192.png icon-512.png sw.js garmin_img.py GARMIN-IMG-PARSER-LICENSE build-ios/www/
+          cp index.html color.js manifest.json icon-192.png icon-512.png sw.js build-ios/www/
           cat > build-ios/prepare.py <<'PY'
           import pathlib, re, subprocess, urllib.parse
 
@@ -251,7 +251,7 @@ jobs:
       - name: Prepare web files (offline libraries)
         run: |
           mkdir -p build-android/www/vendor
-          cp index.html color.js manifest.json icon-192.png icon-512.png sw.js garmin_img.py GARMIN-IMG-PARSER-LICENSE build-android/www/
+          cp index.html color.js manifest.json icon-192.png icon-512.png sw.js build-android/www/
           cat > build-android/prepare.py <<'PY'
           import pathlib, re, subprocess, urllib.parse
 
