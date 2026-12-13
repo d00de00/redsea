@@ -2773,10 +2773,17 @@ applyTheme(notify = true) {
             localStorage.removeItem('redsea_markers');
             localStorage.removeItem('redsea_routes');
             localStorage.removeItem('redsea_track');
+            localStorage.removeItem('redsea_tracks');
+            localStorage.removeItem('redsea_active_track');
             localStorage.setItem('redsea_seeded', '1');
         } catch (e) {}
         if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
         this.trackPoints = [];
+        this.savedTracks = [];
+        this.trackDraft = null;
+        this.trackActive = false;
+        this.trackStartedAt = null;
+        if (this.trackTimer) { clearInterval(this.trackTimer); this.trackTimer = null; }
         if (this.sailRoute || this.activeVoyage) this.stopSail();
         this.closeMpUploadModal();
         this.ensureUploadedModeValid();
