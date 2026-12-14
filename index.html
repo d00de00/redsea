@@ -18,6 +18,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style>
         :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
@@ -25,7 +26,10 @@
         .num-font { font-family: 'Roboto Condensed', 'Cairo', sans-serif; }
         input, textarea, select { user-select: text; -webkit-user-select: text; }
         html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background-color: #7da0b8; }
-        #map { width: 100%; height: 100%; z-index: 1; background-color: #bde3fa; direction: ltr; transition: filter 0.25s ease; }
+        #map { width: 100%; height: 100%; z-index: 1; background-color: #bde3fa; direction: ltr; transition: filter 0.25s ease; touch-action: none; }
+        /* منع تمرير صفحة الهاتف أثناء السحب أو التكبير على الخريطة */
+        #map .leaflet-container, #map.leaflet-container { touch-action: none; }
+        #map .leaflet-pane, #map .leaflet-control-container { -webkit-tap-highlight-color: transparent; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .top-sq-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease; cursor: pointer; }
@@ -330,7 +334,8 @@
     <button onclick="app.openSaveLocationPanel()" class="circle-tool-btn circle-blue" title="حفظ موقع"><i class="fa-solid fa-location-dot text-lg"></i></button>
     <button id="measureBtn" onclick="app.toggleMeasureTool()" class="circle-tool-btn circle-blue" title="قياس مسار"><i class="fa-solid fa-route text-lg"></i></button>
     <button id="voyageBtn" onclick="app.beginVoyageSelection()" class="circle-tool-btn" style="background:#d97706" title="إنشاء أمر إبحار"><i class="fa-solid fa-ship text-lg"></i></button>
-    <button id="trackBtn" onclick="app.toggleTrackRecording()" class="circle-tool-btn circle-grey" title="تسجيل الأثر"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
+    <button id="trackBtn" onclick="app.openTrackModal()" class="circle-tool-btn circle-grey" title="تسجيل الرحلة"><i class="fa-solid fa-shoe-prints text-lg"></i></button>
+    <button onclick="app.shareCurrentLocation()" class="circle-tool-btn circle-grey" title="مشاركة موقعي" aria-label="مشاركة موقعي"><i class="fa-solid fa-share-nodes text-lg"></i></button>
     
     <button id="themeToggleBtn" onclick="app.cycleTheme()" class="circle-tool-btn circle-blue" title="تبديل الثيم" aria-label="التبديل بين الثيم البحري والليلي">
         <i id="themeBtnIcon" class="fa-solid fa-moon text-lg"></i>
@@ -390,6 +395,7 @@
         <div class="py-3 space-y-2.5 text-sm">
 <button onclick="app.openTidesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-water text-cyan-300 w-5"></i><span>جدول وتقويم الصيد</span></button>
             <button onclick="app.openLocationsModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-location-dot text-amber-400 w-5"></i><span>المواضع والمسارات</span></button>
+            <button onclick="app.openProximityModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-bell text-amber-300 w-5"></i><span>تنبيهات الاقتراب من النقاط</span></button>
             <button onclick="app.openSafeRoutesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-route text-sky-400 w-5"></i><span>المسارات الآمنة</span></button>
             <button onclick="app.returnToHomePort()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-house-chimney text-green-400 w-5"></i><span>الرجوع إلى المرسى</span></button>
             <button onclick="app.setHomePortHere()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-anchor text-amber-300 w-5"></i><span>تعيين المرسى الحالي</span></button>
@@ -433,7 +439,58 @@
 <div id="locationsModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
     <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] flex flex-col">
         <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-location-dot text-amber-400"></i> المواضع والمسارات</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="mt-3 rounded-xl bg-[#1e4587] p-3 space-y-2">
+            <div class="text-xs font-bold text-amber-300"><i class="fa-solid fa-crosshairs"></i> إضافة موقع بإحداثية</div>
+            <input id="locationCoordinateNameInput" type="text" maxlength="60" class="w-full rounded-lg px-3 py-2 text-sm text-slate-900" placeholder="اسم الموقع (مثال: 001)" aria-label="اسم الموقع الجديد" />
+            <div class="grid grid-cols-2 gap-2">
+                <label class="text-[10px] text-sky-200">خط العرض
+                    <input id="locationLatInput" type="number" inputmode="decimal" step="any" min="-90" max="90" dir="ltr" class="w-full rounded-lg px-2 py-2 text-sm text-slate-900" placeholder="21.008971" aria-label="خط العرض" />
+                </label>
+                <label class="text-[10px] text-sky-200">خط الطول
+                    <input id="locationLngInput" type="number" inputmode="decimal" step="any" min="-180" max="180" dir="ltr" class="w-full rounded-lg px-2 py-2 text-sm text-slate-900" placeholder="39.255416" aria-label="خط الطول" />
+                </label>
+            </div>
+            <button onclick="app.addLocationFromCoordinates()" class="w-full bg-cyan-600 text-white font-bold py-2 rounded-lg text-xs"><i class="fa-solid fa-plus"></i> إضافة الإحداثية</button>
+        </div>
         <div id="locationsListContainer" class="py-3 max-h-60 overflow-y-auto space-y-2 text-xs flex-grow"></div>
+        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-2">عودة</button>
+    </div>
+</div>
+
+<div id="trackModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4" dir="rtl">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-md w-full p-5 text-white shadow-2xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-route"></i> تسجيل الرحلة</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1" aria-label="إغلاق"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-3 space-y-3 overflow-y-auto">
+            <label class="block text-xs text-sky-200 font-bold" for="trackNameInput">اسم الرحلة</label>
+            <input id="trackNameInput" type="text" maxlength="60" value="رحلة جديدة" class="w-full rounded-lg px-3 py-2 text-sm text-slate-900" />
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                <div class="bg-[#1e4587] rounded-xl p-2"><div class="text-sky-200">الحالة</div><b id="trackStatusText">متوقف</b></div>
+                <div class="bg-[#1e4587] rounded-xl p-2"><div class="text-sky-200">المسافة</div><b id="trackDistanceText">0.00 كم</b></div>
+                <div class="bg-[#1e4587] rounded-xl p-2"><div class="text-sky-200">المدة</div><b id="trackDurationText">00:00:00</b></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="startTrackButton" onclick="app.startTrackRecording()" class="bg-green-600 font-bold py-2.5 rounded-xl text-xs"><i class="fa-solid fa-play"></i> بدء / استكمال</button>
+                <button id="stopTrackButton" onclick="app.stopTrackRecording()" class="bg-red-600 font-bold py-2.5 rounded-xl text-xs"><i class="fa-solid fa-stop"></i> إنهاء وحفظ</button>
+                <button onclick="app.shareCurrentLocation()" class="bg-cyan-700 font-bold py-2.5 rounded-xl text-xs"><i class="fa-solid fa-share-nodes"></i> مشاركة موقعي</button>
+                <button onclick="app.exportCurrentTrack()" class="bg-[#1e4587] font-bold py-2.5 rounded-xl text-xs"><i class="fa-solid fa-download"></i> تصدير الرحلة GPX</button>
+            </div>
+            <div class="border-t border-white/20 pt-3">
+                <h4 class="text-xs font-black text-amber-300 mb-2">الرحلات المحفوظة</h4>
+                <div id="savedTracksList" class="space-y-2 text-xs"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="proximityModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4" dir="rtl">
+    <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-white/20"><h3 class="font-extrabold text-sm flex items-center gap-2 text-amber-300"><i class="fa-solid fa-bell"></i> تنبيهات الاقتراب</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1" aria-label="إغلاق"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="py-3 space-y-3 text-xs overflow-y-auto">
+            <label class="flex items-center justify-between bg-[#1e4587] rounded-xl p-3 font-bold"><span>تفعيل التنبيهات</span><input id="proximityEnabledInput" type="checkbox" class="w-5 h-5 accent-amber-400" onchange="app.setProximityEnabled(this.checked)" /></label>
+            <label class="flex items-center justify-between bg-[#1e4587] rounded-xl p-3 font-bold"><span>مسافة التنبيه</span><select id="proximityRadiusInput" class="rounded-lg px-2 py-1 text-slate-900" onchange="app.setProximityRadius(this.value)"><option value="50">50 متر</option><option value="100">100 متر</option><option value="250">250 متر</option><option value="500">500 متر</option></select></label>
+            <p class="text-sky-200">يصدر تنبيه صوتي ومرئي مرة عند دخول نطاق النقطة المحفوظة. يلزم تشغيل GPS.</p>
+            <div id="proximityMarkersList" class="space-y-2"></div>
+        </div>
         <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-2">عودة</button>
     </div>
 </div>
@@ -560,13 +617,22 @@ const app = {
     trackActive: false,
     trackPoints: [],
     trackLine: null,
+    trackDraft: null,
+    savedTracks: [],
+    trackTimer: null,
+    proximityEnabled: true,
+    proximityRadius: 100,
+    proximityMuted: [],
+    proximityInside: {},
     liveWatchId: null,
     gpsActive: false,
     autoFollow: true,
+    mapHeadingUp: true,
+    lastAppliedMapBearing: null,
     _audioCtx: null,
 
     ROUTE_PALETTE: ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#f032e6','#469990','#9a6324','#42d4f4','#dcbeff','#000075','#800000'],
-    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal'],
+    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal','trackModal','proximityModal'],
 
     /* ================= التهيئة ================= */
     init() {
@@ -580,6 +646,8 @@ const app = {
         this.loadFromLocalStorage();
         this.addMockMapElements();
         this.loadTrack();
+        this.loadTrackSessions();
+        this.loadProximitySettings();
         this.updateBaseMapButtons();
         this.updateHud();
         this.updateHeadingLine();
@@ -835,7 +903,34 @@ applyTheme(notify = true) {
     },
 
     initMap() {
-        this.map = L.map('map', { center: [21.008971, 39.255416], zoom: 12, zoomControl: false, attributionControl: false, preferCanvas: true });
+        this.map = L.map('map', {
+            center: [21.008971, 39.255416],
+            zoom: 12,
+            rotate: true,
+            bearing: 0,
+            touchRotate: true,
+            rotateControl: false,
+            zoomControl: false,
+            attributionControl: false,
+            preferCanvas: true,
+
+            // تجربة تحريك قريبة من Google Maps على الجوال والكمبيوتر
+            dragging: true,
+            touchZoom: true,
+            doubleClickZoom: true,
+            scrollWheelZoom: true,
+            boxZoom: true,
+            keyboard: true,
+            inertia: true,
+            inertiaDeceleration: 3000,
+            inertiaMaxSpeed: 1500,
+            easeLinearity: 0.2,
+            zoomSnap: 0.5,
+            zoomDelta: 0.5,
+            wheelDebounceTime: 40,
+            wheelPxPerZoomLevel: 80,
+            bounceAtZoomLimits: false
+        });
         const oceanOpts = { maxZoom: 17, maxNativeZoom: 13 };
         const imgOpts = { maxZoom: 17, maxNativeZoom: 17 };
         this.baseLayers = {
@@ -860,6 +955,7 @@ applyTheme(notify = true) {
             this.scheduleHudUpdate();
         });
         this.map.on('dragstart', () => { if (this.gpsActive) this.autoFollow = false; });
+        this.map.on('rotatestart', () => { if (this.gpsActive) this.autoFollow = false; });
         this.map.on('click', (e) => this.handleMapClick(e));
     },
 
@@ -944,7 +1040,6 @@ applyTheme(notify = true) {
             Object.values(this.uploadedMaps).forEach(m => {
                 if (m.visible && m.layer && !this.map.hasLayer(m.layer)) m.layer.addTo(this.map);
             });
-            this.fitUploadedBounds();
         }
 
         try { localStorage.setItem('redsea_basemap', type); } catch (e) {}
@@ -998,7 +1093,7 @@ applyTheme(notify = true) {
             Object.keys(savedMarkers).forEach(id => {
                 try {
                     const it = savedMarkers[id];
-                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null, it.category || null);
+                    if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) this.addEditableMarker([it.lat, it.lng], it.label, it.icon, false, it.color || null, it.category || null, Number.isSafeInteger(Number(id)) ? Number(id) : null);
                 } catch (e) { console.warn('marker', e); }
             });
         }
@@ -1066,26 +1161,266 @@ applyTheme(notify = true) {
         } catch (e) {}
     },
 
-    toggleTrackRecording() {
-        const btn = document.getElementById('trackBtn');
-        if (!this.trackActive) {
-            if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
-            this.trackActive = true;
+    loadTrackSessions() {
+        try {
+            const trips = JSON.parse(localStorage.getItem('redsea_tracks'));
+            this.savedTracks = Array.isArray(trips) ? trips.filter(t => t && Array.isArray(t.points)) : [];
+            const draft = JSON.parse(localStorage.getItem('redsea_active_track'));
+            if (draft && Array.isArray(draft.points) && draft.points.length) {
+                this.trackDraft = draft;
+                this.trackPoints = draft.points;
+                this.trackStartedAt = Date.parse(draft.startedAt) || Date.now();
+                if (this.trackLine) this.trackLayerGroup.removeLayer(this.trackLine);
+                this.trackLine = L.polyline(this.trackPoints, { color: '#f59e0b', weight: 4 }).addTo(this.trackLayerGroup);
+            }
+        } catch (e) { this.savedTracks = []; this.trackDraft = null; }
+    },
+
+    saveTrackDraft() {
+        if (!this.trackDraft) return;
+        this.trackDraft.points = this.trackPoints;
+        try {
+            localStorage.setItem('redsea_active_track', JSON.stringify(this.trackDraft));
+            localStorage.setItem('redsea_track', JSON.stringify(this.trackPoints));
+        } catch (e) { this.showToast('⚠️ مساحة التخزين ممتلئة؛ صدّر الرحلة بعد إنهائها'); }
+    },
+
+    openTrackModal() {
+        this._show('trackModal');
+        this.updateTrackPanel();
+    },
+
+    startTrackRecording() {
+        if (!navigator.geolocation) {
+            this.gpsActive = false;
+            this.setGpsVisualState(false);
+            this.pauseTrackRecording();
+            this.showToast('⚠️ لا يدعم GPS');
+            return;
+        }
+        const nameInput = document.getElementById('trackNameInput');
+        if (!this.trackDraft) {
+            const name = (nameInput && nameInput.value.trim()) || ('رحلة ' + new Date().toLocaleString('ar-SA'));
+            this.trackDraft = { name, startedAt: new Date().toISOString(), points: [] };
             this.trackPoints = [];
             if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
-            btn.classList.add('circle-active');
-            if (!this.gpsActive) {
-                this.gpsActive = true;
-                this.setGpsVisualState(true);
-                this.startLiveNavigation();
-            }
-            this.showToast('🟢 بدأ التسجيل');
-        } else {
-            this.trackActive = false;
-            btn.classList.remove('circle-active');
-            if (this.trackPoints.length > 1) try { localStorage.setItem('redsea_track', JSON.stringify(this.trackPoints)); } catch (e) {}
-            this.showToast(`⏹️ إيقاف — الطول: ${this.fmtDist(this.pathLength(this.trackPoints))}`);
+            this.saveTrackDraft();
+        } else if (nameInput && nameInput.value.trim()) {
+            this.trackDraft.name = nameInput.value.trim();
         }
+        this.trackStartedAt = Date.parse(this.trackDraft.startedAt) || Date.now();
+        this.trackActive = true;
+        if (nameInput) nameInput.value = this.trackDraft.name || '';
+        const btn = document.getElementById('trackBtn');
+        if (btn) btn.classList.add('circle-active');
+        if (!this.gpsActive) {
+            this.gpsActive = true;
+            this.setGpsVisualState(true);
+        }
+        this.startLiveNavigation();
+        if (this.trackTimer) clearInterval(this.trackTimer);
+        this.trackTimer = setInterval(() => this.updateTrackPanel(), 1000);
+        this.updateTrackPanel();
+        this.showToast(this.trackPoints.length ? '🟢 استُكمل تسجيل الرحلة' : '🟢 بدأ تسجيل الرحلة');
+    },
+
+    stopTrackRecording() {
+        if (!this.trackActive && !this.trackDraft) { this.showToast('لا توجد رحلة للتسجيل'); return; }
+        this.trackActive = false;
+        if (this.trackTimer) { clearInterval(this.trackTimer); this.trackTimer = null; }
+        const btn = document.getElementById('trackBtn');
+        if (btn) btn.classList.remove('circle-active');
+        if (this.trackDraft && this.trackPoints.length) {
+            const trip = {
+                id: Date.now(),
+                name: (document.getElementById('trackNameInput')?.value || this.trackDraft.name || 'رحلة').trim(),
+                startedAt: this.trackDraft.startedAt || new Date().toISOString(),
+                endedAt: new Date().toISOString(),
+                distance: this.pathLength(this.trackPoints),
+                points: this.trackPoints.map(p => [Number(p[0]), Number(p[1])]).filter(p => p.every(Number.isFinite))
+            };
+            this.savedTracks = [trip, ...this.savedTracks.filter(t => t.id !== trip.id)].slice(0, 50);
+            try {
+                localStorage.setItem('redsea_tracks', JSON.stringify(this.savedTracks));
+                localStorage.removeItem('redsea_active_track');
+                localStorage.setItem('redsea_track', JSON.stringify(this.trackPoints));
+            } catch (e) { this.showToast('⚠️ تعذر حفظ الرحلة؛ صدّرها الآن'); }
+            this.trackDraft = null;
+            this.trackStartedAt = null;
+        }
+        this.updateTrackPanel();
+        const distance = this.trackPoints.length > 1 ? this.pathLength(this.trackPoints) : 0;
+        this.showToast(`⏹️ حُفظت الرحلة — ${this.fmtDist(distance)}`);
+    },
+
+    updateTrackPanel() {
+        const status = document.getElementById('trackStatusText');
+        const distance = document.getElementById('trackDistanceText');
+        const duration = document.getElementById('trackDurationText');
+        const start = document.getElementById('startTrackButton');
+        const stop = document.getElementById('stopTrackButton');
+        const name = document.getElementById('trackNameInput');
+        if (status) status.textContent = this.trackActive ? 'يسجل الآن' : this.trackDraft ? 'متوقف مؤقتاً' : 'متوقف';
+        if (distance) distance.textContent = `${(this.pathLength(this.trackPoints) / 1000).toFixed(2)} كم`;
+        const elapsed = this.trackStartedAt ? Math.max(0, Math.floor(((this.trackActive ? Date.now() : (Date.parse(this.trackDraft?.startedAt) || Date.now())) - this.trackStartedAt) / 1000)) : 0;
+        if (duration) duration.textContent = this.formatTrackDuration(elapsed);
+        if (start) start.classList.toggle('hidden', this.trackActive);
+        if (stop) stop.classList.toggle('hidden', !this.trackActive && !this.trackDraft);
+        if (name) { name.disabled = this.trackActive; if (!name.value && this.trackDraft) name.value = this.trackDraft.name || ''; }
+        const list = document.getElementById('savedTracksList');
+        if (!list) return;
+        if (!this.savedTracks.length) { list.innerHTML = '<p class="text-sky-200">لا توجد رحلات محفوظة بعد.</p>'; return; }
+        list.innerHTML = this.savedTracks.map(t => `<div class="bg-[#1e4587] rounded-xl p-2 flex items-center justify-between gap-2"><div class="min-w-0"><b class="block truncate">${this.esc(t.name || 'رحلة')}</b><span class="text-sky-200">${this.fmtDist(Number(t.distance) || this.pathLength(t.points))} • ${new Date(t.startedAt).toLocaleDateString('ar-SA')}</span></div><div class="flex gap-1 shrink-0"><button onclick="app.exportTrackById(${Number(t.id)})" class="bg-cyan-700 px-2 py-1 rounded-lg" title="تصدير GPX"><i class="fa-solid fa-download"></i></button><button onclick="app.shareTrackById(${Number(t.id)})" class="bg-slate-600 px-2 py-1 rounded-lg" title="مشاركة ملخص الرحلة"><i class="fa-solid fa-share-nodes"></i></button></div></div>`).join('');
+    },
+
+    formatTrackDuration(seconds) {
+        const s = Math.max(0, Math.floor(seconds || 0));
+        return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(v => String(v).padStart(2, '0')).join(':');
+    },
+
+    async shareCurrentLocation() {
+        const ll = this.currentUserLatLng || (() => { const c = this.map.getCenter(); return [c.lat, c.lng]; })();
+        const exact = !!this.currentUserLatLng;
+        const coords = `${Number(ll[0]).toFixed(6)}, ${Number(ll[1]).toFixed(6)}`;
+        const url = `https://maps.google.com/?q=${encodeURIComponent(coords)}`;
+        const text = `${exact ? 'موقعي الحالي' : 'مركز الخريطة (شغّل GPS للحصول على موقعك الدقيق)'}: ${coords}`;
+        const payload = { title: 'موقعي على RedSea', text, url };
+        try {
+            if (window.Capacitor?.Plugins?.Share) await window.Capacitor.Plugins.Share.share(payload);
+            else if (navigator.share) await navigator.share(payload);
+            else {
+                await this.copyShareText(`${text}\n${url}`);
+                this.showToast('📋 نُسخ الموقع والرابط للمشاركة');
+                return;
+            }
+            this.showToast('📍 تمت مشاركة الموقع');
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+            try { await this.copyShareText(`${text}\n${url}`); this.showToast('📋 نُسخ الموقع والرابط للمشاركة'); }
+            catch (err) { this.showToast(`${coords} • تعذرت المشاركة`); }
+        }
+    },
+
+    async copyShareText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (!ok) throw new Error('Clipboard unavailable');
+    },
+
+    buildTrackGpx(track) {
+        const xml = value => this.esc(value).replace(/&#39;/g, '&apos;');
+        const points = (track.points || []).map(p => `      <trkpt lat="${Number(p[0]).toFixed(7)}" lon="${Number(p[1]).toFixed(7)}"></trkpt>`).join('\n');
+        return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RedSea" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${xml(track.name || 'رحلة')}</name><time>${new Date(track.startedAt || Date.now()).toISOString()}</time></metadata><trk><name>${xml(track.name || 'رحلة')}</name><trkseg>\n${points}\n    </trkseg></trk></gpx>`;
+    },
+
+    downloadTrackGpx(track) {
+        const blob = new Blob([this.buildTrackGpx(track)], { type: 'application/gpx+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(track.name || 'RedSea-track').replace(/[^\p{L}\p{N}-]+/gu, '_') || 'RedSea-track'}.gpx`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        this.showToast('📥 تم تصدير مسار GPX');
+    },
+
+    exportCurrentTrack() {
+        const points = this.trackDraft?.points || this.trackPoints;
+        if (!points || !points.length) { this.showToast('⚠️ لا توجد نقاط لتصديرها بعد'); return; }
+        this.downloadTrackGpx({ name: this.trackDraft?.name || document.getElementById('trackNameInput')?.value || 'رحلة', startedAt: this.trackDraft?.startedAt || new Date().toISOString(), points });
+    },
+
+    exportTrackById(id) {
+        const track = this.savedTracks.find(t => Number(t.id) === Number(id));
+        if (track) this.downloadTrackGpx(track);
+    },
+
+    async shareTrackById(id) {
+        const track = this.savedTracks.find(t => Number(t.id) === Number(id));
+        if (!track) return;
+        const text = `رحلة ${track.name} على RedSea — المسافة ${this.fmtDist(Number(track.distance) || this.pathLength(track.points))}), عدد النقاط ${track.points.length}`;
+        try {
+            if (navigator.share) await navigator.share({ title: track.name || 'رحلة RedSea', text });
+            else { await this.copyShareText(text); this.showToast('📋 نُسخ ملخص الرحلة'); }
+        } catch (e) {
+            if (e?.name !== 'AbortError') this.showToast('تعذرت مشاركة الرحلة');
+        }
+    },
+
+    loadProximitySettings() {
+        try {
+            const enabled = localStorage.getItem('redsea_proximity_enabled');
+            this.proximityEnabled = enabled == null ? true : enabled === '1';
+            const radius = Number(localStorage.getItem('redsea_proximity_radius'));
+            if ([50, 100, 250, 500].includes(radius)) this.proximityRadius = radius;
+            const muted = JSON.parse(localStorage.getItem('redsea_proximity_muted') || '[]');
+            if (Array.isArray(muted)) this.proximityMuted = muted.map(String);
+        } catch (e) {}
+    },
+
+    openProximityModal() {
+        this.closeMenu();
+        this._show('proximityModal');
+        this.renderProximitySettings();
+    },
+
+    renderProximitySettings() {
+        const enabled = document.getElementById('proximityEnabledInput');
+        const radius = document.getElementById('proximityRadiusInput');
+        const list = document.getElementById('proximityMarkersList');
+        if (enabled) enabled.checked = this.proximityEnabled;
+        if (radius) radius.value = String(this.proximityRadius);
+        if (!list) return;
+        const ids = Object.keys(this.customMarkers);
+        if (!ids.length) { list.innerHTML = '<p class="text-center text-sky-200">احفظ نقطة على الخريطة لتفعيل تنبيهها هنا.</p>'; return; }
+        list.innerHTML = ids.map(id => {
+            const m = this.customMarkers[id];
+            return `<label class="bg-[#1e4587] rounded-xl p-2 flex items-center justify-between gap-2"><span class="truncate">${this.iconGlyph(m.icon)} ${this.esc(m.label)}</span><input type="checkbox" class="w-5 h-5 accent-amber-400 shrink-0" data-marker-id="${Number(id)}" ${this.proximityMuted.includes(String(id)) ? '' : 'checked'} onchange="app.setMarkerProximity(this.dataset.markerId,this.checked)" aria-label="تنبيه قرب ${this.esc(m.label)}" /></label>`;
+        }).join('');
+    },
+
+    setProximityEnabled(enabled) {
+        this.proximityEnabled = !!enabled;
+        try { localStorage.setItem('redsea_proximity_enabled', this.proximityEnabled ? '1' : '0'); } catch (e) {}
+        this.showToast(this.proximityEnabled ? '🔔 تم تفعيل تنبيهات الاقتراب' : '🔕 تم إيقاف تنبيهات الاقتراب');
+    },
+
+    setProximityRadius(value) {
+        const radius = Number(value);
+        if (![50, 100, 250, 500].includes(radius)) return;
+        this.proximityRadius = radius;
+        try { localStorage.setItem('redsea_proximity_radius', String(radius)); } catch (e) {}
+        this.showToast(`🔔 مسافة التنبيه ${radius}م`);
+    },
+
+    setMarkerProximity(id, enabled) {
+        id = String(id);
+        this.proximityMuted = enabled ? this.proximityMuted.filter(x => x !== id) : [...new Set([...this.proximityMuted, id])];
+        if (!enabled) delete this.proximityInside[id];
+        try { localStorage.setItem('redsea_proximity_muted', JSON.stringify(this.proximityMuted)); } catch (e) {}
+    },
+
+    checkMarkerProximity(lat, lng, accuracy) {
+        if (!this.proximityEnabled) return;
+        const muted = new Set(this.proximityMuted);
+        Object.entries(this.customMarkers).forEach(([id, item]) => {
+            if (muted.has(String(id))) return;
+            const ll = item.marker.getLatLng();
+            const meters = this.map.distance([lat, lng], ll);
+            const entryLimit = this.proximityRadius + Math.min(Number(accuracy) || 0, 50);
+            if (meters <= entryLimit && !this.proximityInside[id]) {
+                this.proximityInside[id] = true;
+                this.playProximityAlert();
+                this.showToast(`🔔 اقتربت من ${item.icon || '📍'} ${item.label} — ${Math.round(meters)}م`);
+            } else if (meters > entryLimit * 1.5) {
+                delete this.proximityInside[id];
+            }
+        });
     },
 
     addMockMapElements() {
@@ -1110,9 +1445,8 @@ applyTheme(notify = true) {
         const lngStr = `${Math.abs(c.lng).toFixed(6)} ${c.lng >= 0 ? 'ق' : 'غ'}`;
         const d = this.map.distance(this.refPoint, [c.lat, c.lng]);
         const b = Math.round(this.calculateBearing(this.refPoint[0], this.refPoint[1], c.lat, c.lng));
-        const activeBearing = (this.currentHeadingDeg != null && !isNaN(this.currentHeadingDeg)) ? Math.round(this.currentHeadingDeg) : b;
         const distStr = `${(d / 1000).toFixed(2)} كلم • ${(d / 1852).toFixed(2)} نم`;
-        const bearingStr = `${activeBearing}°`;
+        const bearingStr = `${b}°`;
 
         document.querySelectorAll('.pill-lat-ref').forEach(el => { el.textContent = latStr; });
         document.querySelectorAll('.pill-lng-ref').forEach(el => { el.textContent = lngStr; });
@@ -1121,7 +1455,7 @@ applyTheme(notify = true) {
         const compassHeading = Number.isFinite(this.currentHeadingDeg) ? `${Math.round((this.currentHeadingDeg + 360) % 360)}°` : '--°';
         document.querySelectorAll('.compass-degree-ref').forEach(el => { el.innerHTML = `<i class="fa-solid fa-compass text-sky-600"></i> ${compassHeading}`; });
 
-        if (!this.compassActive) this.updatePubgCompass(activeBearing, false);
+        if (!this.compassActive) this.updatePubgCompass(b, false);
         this.updateScale();
     },
 
@@ -1168,7 +1502,7 @@ applyTheme(notify = true) {
     openMenu() { this.closeAllModals(); this._show('mainMenuModal'); },
     closeMenu() { this._hide('mainMenuModal'); },
     closeAllModals() { this.MODAL_IDS.forEach(id => this._hide(id)); },
-    closeSubModals() { ['locationsModal','safeRoutesModal','aboutModal','tidesModal','installGuideModal'].forEach(id => this._hide(id)); },
+    closeSubModals() { ['locationsModal','safeRoutesModal','aboutModal','tidesModal','installGuideModal','trackModal','proximityModal'].forEach(id => this._hide(id)); },
 
     openTidesModal() { this.closeMenu(); this._show('tidesModal'); this.update7DaysTable(); },
     openInstallGuideModal() { this.closeMenu(); this._show('installGuideModal'); },
@@ -1308,6 +1642,8 @@ applyTheme(notify = true) {
 
     openLocationsModal() {
         this.closeMenu();
+        const coordinateName = document.getElementById('locationCoordinateNameInput');
+        if (coordinateName && !coordinateName.value.trim()) coordinateName.value = String(Object.keys(this.customMarkers).length + 1).padStart(3, '0');
         const c = document.getElementById('locationsListContainer');
         c.innerHTML = '';
         const mk = Object.keys(this.customMarkers);
@@ -1346,6 +1682,27 @@ applyTheme(notify = true) {
             }
         }
         this._show('locationsModal');
+    },
+
+    addLocationFromCoordinates() {
+        const latInput = document.getElementById('locationLatInput');
+        const lngInput = document.getElementById('locationLngInput');
+        const nameInput = document.getElementById('locationCoordinateNameInput');
+        if (!latInput?.value.trim() || !lngInput?.value.trim()) { this.showToast('أدخل خط العرض وخط الطول'); return; }
+        const lat = Number(latInput.value);
+        const lng = Number(lngInput.value);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+            this.showToast('⚠️ الإحداثيات غير صحيحة');
+            return;
+        }
+        const label = nameInput?.value.trim() || String(Object.keys(this.customMarkers).length + 1).padStart(3, '0');
+        this.addEditableMarker([lat, lng], label, '📍', true);
+        this.map.setView([lat, lng], Math.max(this.map.getZoom(), 14));
+        latInput.value = '';
+        lngInput.value = '';
+        if (nameInput) nameInput.value = String(Object.keys(this.customMarkers).length + 1).padStart(3, '0');
+        this.openLocationsModal();
+        this.showToast(`📍 أُضيف الموقع ${label}`);
     },
 
     changeRouteColor(name, color) {
@@ -1410,6 +1767,8 @@ applyTheme(notify = true) {
             this.compassRotation = 0;
             this.currentHeadingDeg = null;
             this.updateHeadingLine();
+            if (this.map && typeof this.map.setBearing === 'function') this.map.setBearing(0, { animate: true, duration: 0.35 });
+            this.lastAppliedMapBearing = 0;
             this.scheduleHudUpdate();
             this.showToast('🧭 تثبيت الشمال');
         } else {
@@ -1693,13 +2052,21 @@ applyTheme(notify = true) {
         } else {
             this.setGpsVisualState(false);
             this.stopLiveNavigation();
+            this.clearCurrentLocation();
+            this.pauseTrackRecording();
             this.showToast('🛰️ GPS موقوف');
         }
     },
 
     /* ================= الملاحة الحية ================= */
     startLiveNavigation() {
-        if (!navigator.geolocation) { this.showToast('⚠️ لا يدعم GPS'); return; }
+        if (!navigator.geolocation) {
+            this.gpsActive = false;
+            this.setGpsVisualState(false);
+            this.pauseTrackRecording();
+            this.showToast('⚠️ لا يدعم GPS');
+            return;
+        }
         if (this.liveWatchId != null) return;
         this.liveWatchId = navigator.geolocation.watchPosition(
             (pos) => this.handlePositionUpdate(pos),
@@ -1709,6 +2076,9 @@ applyTheme(notify = true) {
                     this.showToast('⚠️ رفض إذن الموقع');
                     this.gpsActive = false;
                     this.setGpsVisualState(false);
+                    this.stopLiveNavigation();
+                    this.clearCurrentLocation();
+                    this.pauseTrackRecording();
                 }
             },
             { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
@@ -1722,10 +2092,47 @@ applyTheme(notify = true) {
         }
     },
 
+    clearCurrentLocation() {
+        this.currentUserLatLng = null;
+        this.currentHeadingDeg = null;
+        this.smoothSpeedMs = null;
+        if (this.userLocationMarker && this.map) this.map.removeLayer(this.userLocationMarker);
+        if (this.userAccuracyCircle && this.map) this.map.removeLayer(this.userAccuracyCircle);
+        this.userLocationMarker = null;
+        this.userAccuracyCircle = null;
+        document.querySelectorAll('.nav-speed-ref').forEach(el => { el.innerHTML = '<i class="fa-solid fa-gauge text-cyan-700"></i> -- كم/س'; });
+        document.querySelectorAll('.nav-course-ref').forEach(el => { el.innerHTML = '<i class="fa-solid fa-compass text-sky-600"></i> --°'; });
+        this.updateHud();
+    },
+
+    pauseTrackRecording() {
+        if (!this.trackActive) return;
+        this.trackActive = false;
+        if (this.trackTimer) { clearInterval(this.trackTimer); this.trackTimer = null; }
+        const btn = document.getElementById('trackBtn');
+        if (btn) btn.classList.remove('circle-active');
+        this.saveTrackDraft();
+        this.updateTrackPanel();
+    },
+
+    // تدوير الخريطة مثل وضع الملاحة في Google Maps: اتجاه الحركة للأعلى.
+    updateMapHeading(headingDeg) {
+        if (!this.map || !this.autoFollow || !this.mapHeadingUp || !Number.isFinite(headingDeg)) return;
+        if (typeof this.map.setBearing !== 'function') return;
+        const target = ((-headingDeg % 360) + 360) % 360;
+        const current = (typeof this.map.getBearing === 'function') ? this.map.getBearing() : 0;
+        let delta = ((target - current + 540) % 360) - 180;
+        // تجاهل اهتزازات البوصلة الصغيرة حتى لا تهتز الخريطة.
+        if (Math.abs(delta) < 2.0) return;
+        this.lastAppliedMapBearing = target;
+        this.map.setBearing(target, { animate: true, duration: 0.45 });
+    },
+
     handlePositionUpdate(pos) {
         const { latitude: lat, longitude: lng, accuracy, speed, heading } = pos.coords;
         const ll = [lat, lng];
         this.currentUserLatLng = ll;
+        this.checkMarkerProximity(lat, lng, accuracy);
 
         const sp = (speed != null && !isNaN(speed)) ? speed : null;
         if (sp != null) this.smoothSpeedMs = this.smoothSpeedMs == null ? sp : this.smoothSpeedMs * 0.7 + sp * 0.3;
@@ -1760,13 +2167,16 @@ applyTheme(notify = true) {
         this.setArrowHeading(h);
         this.currentHeadingDeg = h;
         this.updatePubgCompass(h, true);
+        if (this.autoFollow && (sp == null || sp > 0.8 || this.compassActive)) this.updateMapHeading(h);
 
         if (this.trackActive) {
             const last = this.trackPoints[this.trackPoints.length - 1];
             if (!last || this.map.distance(last, ll) >= 5) {
                 this.trackPoints.push(ll);
-                if (!this.trackLine) this.trackLine = L.polyline(this.trackPoints, { color: '#00bcd4', weight: 4 }).addTo(this.trackLayerGroup);
+                if (!this.trackLine) this.trackLine = L.polyline(this.trackPoints, { color: '#f59e0b', weight: 4 }).addTo(this.trackLayerGroup);
                 else this.trackLine.setLatLngs(this.trackPoints);
+                this.saveTrackDraft();
+                this.updateTrackPanel();
             }
         }
 
@@ -1819,6 +2229,7 @@ applyTheme(notify = true) {
             this.startLiveNavigation();
         }
         this.autoFollow = true;
+        if (this.map && typeof this.map.setBearing === 'function' && this.currentHeadingDeg == null) this.map.setBearing(0, { animate: true, duration: 0.35 });
         if (this.currentUserLatLng) {
             this.map.setView(this.currentUserLatLng, Math.max(this.map.getZoom(), 14));
             this.showToast('📍 موقعك');
@@ -1900,8 +2311,9 @@ applyTheme(notify = true) {
         this.showToast('✏️ تم تغيير اسم الموقع');
     },
 
-    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null, category = null) {
-        const id = ++this.markerIdCounter;
+    addEditableMarker(latlng, label = 'علامة', icon = '📍', save = true, color = null, category = null, stableId = null) {
+        const id = Number.isSafeInteger(stableId) && stableId > 0 ? stableId : this.markerIdCounter + 1;
+        this.markerIdCounter = Math.max(this.markerIdCounter, id);
         const markerColor = color || '#1e4587';
         const iconHtml = this.iconGlyph(icon);
         const iconObj = L.divIcon({
@@ -2181,108 +2593,48 @@ applyTheme(notify = true) {
     },
 
     createDepthLabelLayer(points, contours, rocks) {
-        const DepthLabelLayer = L.Layer.extend({
-            initialize(items, lines, rockPoints) {
-                this._items = items.map(item => ({ latlng: L.latLng(item.latlng), label: item.label }));
-                this._contours = lines.map(line => {
-                    const index = Math.floor((line.points.length - 1) / 2);
-                    return { first: L.latLng(line.points[index]), second: L.latLng(line.points[index + 1]), label: line.label };
-                });
-                this._rocks = rockPoints.map(point => L.latLng(point));
-                this._bounds = L.latLngBounds([]);
-                this._items.forEach(i => this._bounds.extend(i.latlng));
-                this._contours.forEach(c => { this._bounds.extend(c.first); this._bounds.extend(c.second); });
-                this._rocks.forEach(r => this._bounds.extend(r));
-            },
-            getBounds() { return this._bounds; },
-            onAdd(map) {
-                this._map = map;
-                this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated depth-label-canvas');
-                this._canvas.style.position = 'absolute';
-                this._canvas.style.pointerEvents = 'none';
-                map.getPanes().overlayPane.appendChild(this._canvas);
-                map.on('moveend zoomend resize', this._redraw, this);
-                this._redraw();
-            },
-            onRemove(map) {
-                map.off('moveend zoomend resize', this._redraw, this);
-                L.DomUtil.remove(this._canvas);
-                this._canvas = null;
-            },
-            _redraw() {
-                if (!this._canvas || !this._map) return;
-                const map = this._map;
-                const mapSize = map.getSize();
-                const padX = Math.round(mapSize.x * 0.25), padY = Math.round(mapSize.y * 0.25);
-                const size = L.point(mapSize.x + 2 * padX, mapSize.y + 2 * padY);
-                const ratio = Math.min(window.devicePixelRatio || 1, 2);
-                const canvas = this._canvas;
-                canvas.width = Math.round(size.x * ratio);
-                canvas.height = Math.round(size.y * ratio);
-                canvas.style.width = `${size.x}px`;
-                canvas.style.height = `${size.y}px`;
-                const topLeft = map.containerPointToLayerPoint([-padX, -padY]);
-                L.DomUtil.setPosition(canvas, topLeft);
-                const context = canvas.getContext('2d');
-                context.setTransform(ratio, 0, 0, ratio, 0, 0);
-                context.clearRect(0, 0, size.x, size.y);
-                const bounds = map.getBounds().pad(0.3);
-
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                const scaleStart = map.containerPointToLatLng([0, mapSize.y / 2]);
-                const scaleEnd = map.containerPointToLatLng([70, mapSize.y / 2]);
-                const scaleMeters = map.distance(scaleStart, scaleEnd);
-                const scalePower = Math.pow(10, Math.floor(Math.log10(scaleMeters)));
-                const scaleFactor = scaleMeters / scalePower;
-                const displayedScale = (scaleFactor >= 5 ? 5 : (scaleFactor >= 2 ? 2 : 1)) * scalePower;
-                if (displayedScale <= 500) {
-                    context.font = '900 32px Arial, sans-serif';
-                    context.fillStyle = '#dc2626';
-                    for (const rock of this._rocks) {
-                        if (!bounds.contains(rock)) continue;
-                        const point = map.latLngToLayerPoint(rock);
-                        const x = point.x - topLeft.x;
-                        const y = point.y - topLeft.y;
-                        context.fillText('*', x, y);
-                    }
-                }
-
-                if (map.getZoom() < 13) return;
-                context.lineWidth = 1.5;
-                context.strokeStyle = 'rgba(255,255,255,0.95)';
-                context.fillStyle = '#0f172a';
-                context.font = '100 10px "Roboto Condensed", Cairo, sans-serif';
-                for (const item of this._items) {
-                    if (!bounds.contains(item.latlng)) continue;
-                    const point = map.latLngToLayerPoint(item.latlng);
-                    const x = point.x - topLeft.x;
-                    const y = point.y - topLeft.y;
-                    context.strokeText(item.label, x, y);
-                    context.fillText(item.label, x, y);
-                }
-
-                context.font = '400 8px "Roboto Condensed", Cairo, sans-serif';
-                context.fillStyle = '#49515b';
-                for (const contour of this._contours) {
-                    const first = map.latLngToLayerPoint(contour.first);
-                    const second = map.latLngToLayerPoint(contour.second);
-                    const centerLatLng = L.latLng((contour.first.lat + contour.second.lat) / 2, (contour.first.lng + contour.second.lng) / 2);
-                    if (!bounds.contains(centerLatLng)) continue;
-                    let angle = Math.atan2(second.y - first.y, second.x - first.x);
-                    if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
-                    const x = (first.x + second.x) / 2 - topLeft.x;
-                    const y = (first.y + second.y) / 2 - topLeft.y;
-                    context.save();
-                    context.translate(x, y);
-                    context.rotate(angle);
-                    context.strokeText(contour.label, 0, 0);
-                    context.fillText(contour.label, 0, 0);
-                    context.restore();
-                }
-            }
+        const group = L.layerGroup();
+        const labels = [];
+        const makeLabel = (label, size, color) => L.divIcon({
+            className: 'depth-label-marker',
+            html: `<span style="display:block;white-space:nowrap;font:700 ${size}px 'Roboto Condensed',Cairo,sans-serif;color:${color};-webkit-text-stroke:1px rgba(255,255,255,.95);paint-order:stroke fill;">${this.esc(label)}</span>`,
+            iconSize: [1, 1], iconAnchor: [0, 0]
         });
-        return new DepthLabelLayer(points, contours, rocks);
+        points.forEach(item => {
+            const marker = L.marker(item.latlng, { icon: makeLabel(item.label, 10, '#0f172a'), interactive: false, keyboard: false });
+            marker.addTo(group);
+            labels.push({ marker, first: null, second: null });
+        });
+        contours.forEach(line => {
+            const index = Math.floor((line.points.length - 1) / 2);
+            const first = L.latLng(line.points[index]);
+            const second = L.latLng(line.points[index + 1]);
+            const center = L.latLng((first.lat + second.lat) / 2, (first.lng + second.lng) / 2);
+            const marker = L.marker(center, { icon: makeLabel(line.label, 8, '#49515b'), interactive: false, keyboard: false });
+            marker.addTo(group);
+            labels.push({ marker, first, second });
+        });
+        const redraw = () => labels.forEach(item => {
+            const labelElement = item.marker.getElement();
+            if (labelElement) labelElement.style.display = this.map.getZoom() >= 13 ? '' : 'none';
+            if (!item.first) return;
+            const a = this.map.latLngToContainerPoint(item.first);
+            const b = this.map.latLngToContainerPoint(item.second);
+            let angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+            if (angle > 90 || angle < -90) angle += 180;
+            const el = item.marker.getElement()?.querySelector('span');
+            if (el) el.style.transform = `rotate(${angle}deg)`;
+        });
+        group.on('add', () => { this.map.on('move zoom rotate', redraw); redraw(); });
+        group.on('remove', () => this.map.off('move zoom rotate', redraw));
+        rocks.forEach(point => {
+            const scaleStart = this.map.containerPointToLatLng([0, this.map.getSize().y / 2]);
+            const scaleEnd = this.map.containerPointToLatLng([70, this.map.getSize().y / 2]);
+            if (this.map.distance(scaleStart, scaleEnd) > 500) return;
+            const icon = L.divIcon({ className: 'depth-rock-marker', html: '<span style="font:900 32px Arial;color:#dc2626">*</span>', iconSize: [20, 32], iconAnchor: [10, 16] });
+            L.marker(point, { icon, interactive: false, keyboard: false }).addTo(group);
+        });
+        return group;
     },
     async handleMPFile(file, name) {
         let text = await this.readMPFileText(file);
@@ -2297,7 +2649,7 @@ applyTheme(notify = true) {
             const dataKeys = Object.keys(current.fields)
                 .filter(key => /^Data\d+$/i.test(key))
                 .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
-            const data = dataKeys.length ? current.fields[dataKeys[0]] : '';
+            const data = dataKeys.map(key => current.fields[key]).join('\n');
             const coordinates = [...data.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)]
                 .map(match => [Number(match[1]), Number(match[2])])
                 .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
@@ -2329,7 +2681,12 @@ applyTheme(notify = true) {
             const separator = line.indexOf('=');
             if (separator > 0) {
                 const key = line.slice(0, separator).trim();
-                if (/^(Type|Label|Data\d+)$/i.test(key)) current.fields[key] = line.slice(separator + 1).trim();
+                if (/^(Type|Label|Data\d+)$/i.test(key)) {
+                    const value = line.slice(separator + 1).trim();
+                    if (/^Data\d+$/i.test(key) && Object.prototype.hasOwnProperty.call(current.fields, key)) {
+                        current.fields[key] = [].concat(current.fields[key], value);
+                    } else current.fields[key] = value;
+                }
             }
         }
         finishRecord();
@@ -2433,10 +2790,17 @@ applyTheme(notify = true) {
             localStorage.removeItem('redsea_markers');
             localStorage.removeItem('redsea_routes');
             localStorage.removeItem('redsea_track');
+            localStorage.removeItem('redsea_tracks');
+            localStorage.removeItem('redsea_active_track');
             localStorage.setItem('redsea_seeded', '1');
         } catch (e) {}
         if (this.trackLine) { this.trackLayerGroup.removeLayer(this.trackLine); this.trackLine = null; }
         this.trackPoints = [];
+        this.savedTracks = [];
+        this.trackDraft = null;
+        this.trackActive = false;
+        this.trackStartedAt = null;
+        if (this.trackTimer) { clearInterval(this.trackTimer); this.trackTimer = null; }
         if (this.sailRoute || this.activeVoyage) this.stopSail();
         this.closeMpUploadModal();
         this.ensureUploadedModeValid();

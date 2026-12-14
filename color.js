@@ -98,25 +98,37 @@ function getSeamarkColor(code) {
     // MP sources may pad hexadecimal object types with leading zeros or extra fields.
     const match = raw.match(/0x[0-9a-f]+/i);
     if (!match) return null;
-    const normalized = match[0].toLowerCase().replace(/^0x0+(?=[0-9a-f])/, '0x');
-    return SEAMARK_COLORS[normalized] || null;
+    const hex = match[0].toLowerCase().slice(2).replace(/^0+/, '') || '0';
+    const normalized = `0x${hex}`;
+    const padded = `0x${hex.padStart(hex.length <= 4 ? 4 : hex.length, '0')}`;
+    return SEAMARK_COLORS[normalized] || SEAMARK_COLORS[padded] || null;
 }
 function getMPPolygonColor(code) {
     if (code == null || code === '') return null;
     const raw = String(code).toLowerCase().trim();
     const match = raw.match(/0x[0-9a-f]+/i);
-    const key = match ? match[0].toLowerCase().replace(/^0x0+(?=[0-9a-f])/, '0x') : raw;
-    return MP_POLYGON_COLORS[key] || getSeamarkColor(code) || null;
+    const hex = match ? match[0].toLowerCase().slice(2).replace(/^0+/, '') || '0' : '';
+    const key = match ? `0x${hex}` : raw;
+    const padded = match ? `0x${hex.padStart(hex.length <= 4 ? 4 : hex.length, '0')}` : raw;
+    return MP_POLYGON_COLORS[key] || MP_POLYGON_COLORS[padded] || getSeamarkColor(code) || null;
 }
 function getSeamarkIcon(code) {
     if (!code) return null;
-    const k = String(code).toLowerCase().replace(/^seamark:/, '').trim();
-    return MP_ICONS[k] || SEAMARK_ICONS[k] || null;
+    const raw = String(code).toLowerCase().replace(/^seamark:/, '').trim();
+    const match = raw.match(/0x[0-9a-f]+/i);
+    const hex = match ? match[0].slice(2).replace(/^0+/, '') || '0' : '';
+    const k = match ? `0x${hex}` : raw;
+    const padded = match ? `0x${hex.padStart(hex.length <= 4 ? 4 : hex.length, '0')}` : raw;
+    return MP_ICONS[k] || MP_ICONS[padded] || SEAMARK_ICONS[k] || SEAMARK_ICONS[padded] || null;
 }
 function getSeamarkLabel(code) {
     if (!code) return '';
-    const k = String(code).toLowerCase().trim();
-    return MP_LABELS[k] || k;
+    const raw = String(code).toLowerCase().trim();
+    const match = raw.match(/0x[0-9a-f]+/i);
+    const hex = match ? match[0].slice(2).replace(/^0+/, '') || '0' : '';
+    const k = match ? `0x${hex}` : raw;
+    const padded = match ? `0x${hex.padStart(hex.length <= 4 ? 4 : hex.length, '0')}` : raw;
+    return MP_LABELS[k] || MP_LABELS[padded] || k;
 }
 function getGeoJSONColor(props) {
     if (!props) return '#fbbf24';
