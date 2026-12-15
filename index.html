@@ -393,20 +393,35 @@
             <button onclick="app.openSafeRoutesModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-route text-sky-400 w-5"></i><span>المسارات الآمنة</span></button>
             <button onclick="app.returnToHomePort()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-house-chimney text-green-400 w-5"></i><span>الرجوع إلى المرسى</span></button>
             <button onclick="app.setHomePortHere()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-anchor text-amber-300 w-5"></i><span>تعيين المرسى الحالي</span></button>
-            <button onclick="app.openInstallGuideModal()" class="w-full bg-cyan-700 border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-mobile-screen-button text-amber-300 w-5"></i><span>إرشادات التثبيت</span></button>
+            <button onclick="app.openInsertCoordModal()" class="w-full bg-cyan-700 border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-keyboard text-amber-300 w-5"></i><span>إدراج إحداثية</span></button>
             <button onclick="app.openAboutModal()" class="w-full bg-[#1e4587] border border-sky-300 text-white font-bold py-2.5 px-3 rounded-xl flex items-center gap-3 shadow"><i class="fa-solid fa-circle-info text-sky-200 w-5"></i><span>عن البرنامج</span></button>
         </div>
     </div>
 </div>
 
-<div id="installGuideModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
+<div id="insertCoordModal" class="fixed inset-0 modal-overlay z-50 hidden items-center justify-center p-4">
     <div class="bg-[#122b54] border-2 border-white/40 rounded-2xl max-w-sm w-full p-5 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-white/20 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-mobile-screen-button"></i> التثبيت كتطبيق</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
-        <div class="space-y-3 text-xs text-sky-100 leading-relaxed">
-            <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🍏 آيفون (Safari):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بسافاري</li><li>اضغط زر المشاركة</li><li>اختر "إضافة إلى الشاشة الرئيسية"</li></ol></div>
-            <div class="bg-[#1e4587] p-2.5 rounded-xl border border-sky-400/30"><div class="font-bold text-amber-300 mb-1">🤖 أندرويد (Chrome):</div><ol class="list-decimal list-inside space-y-1"><li>افتح الموقع بكروم</li><li>اضغط النقاط الثلاث</li><li>اختر "تثبيت التطبيق"</li></ol></div>
+        <div class="flex items-center justify-between pb-3 border-b border-white/20 mb-3"><h3 class="font-extrabold text-sm flex items-center gap-2 text-cyan-300"><i class="fa-solid fa-keyboard"></i> إدراج إحداثية</h3><button onclick="app.closeSubModals()" class="text-sky-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="space-y-3 text-xs text-sky-100">
+            <div>
+                <label for="insertCoordLat" class="block text-[11px] text-sky-300 font-bold mb-1">خط العرض (Latitude)</label>
+                <input id="insertCoordLat" type="text" inputmode="decimal" placeholder="مثال: 21.4858" class="w-full rounded-lg border border-sky-400/40 bg-[#0d2347] px-3 py-2 text-sm text-white" dir="ltr" />
+            </div>
+            <div>
+                <label for="insertCoordLng" class="block text-[11px] text-sky-300 font-bold mb-1">خط الطول (Longitude)</label>
+                <input id="insertCoordLng" type="text" inputmode="decimal" placeholder="مثال: 39.1925" class="w-full rounded-lg border border-sky-400/40 bg-[#0d2347] px-3 py-2 text-sm text-white" dir="ltr" />
+            </div>
+            <button onclick="app.useCurrentCenterForCoord()" class="w-full bg-[#1e4587] border border-sky-300 text-sky-100 font-bold py-2 rounded-xl text-[11px]"><i class="fa-solid fa-location-crosshairs ml-1"></i> استخدام مركز الخريطة الحالي</button>
+            <div class="pt-2 border-t border-white/10">
+                <label for="insertCoordName" class="block text-[11px] text-sky-300 font-bold mb-1">اسم الموقع (عند الحفظ)</label>
+                <input id="insertCoordName" type="text" maxlength="60" placeholder="اسم الموقع" class="w-full rounded-lg border border-sky-400/40 bg-[#0d2347] px-3 py-2 text-sm text-white" />
+            </div>
         </div>
-        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-3">عودة</button>
+        <div class="mt-4 flex gap-2">
+            <button onclick="app.goToInsertedCoord()" class="flex-1 bg-cyan-600 text-white font-bold py-2 rounded-xl text-xs">الذهاب إلى الموقع</button>
+            <button onclick="app.saveInsertedCoord()" class="flex-1 bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs">حفظ كموقع</button>
+        </div>
+        <button onclick="app.openMenu()" class="w-full bg-slate-700 text-white font-bold py-2 rounded-xl text-xs mt-2">عودة</button>
     </div>
 </div>
 
@@ -566,7 +581,7 @@ const app = {
     _audioCtx: null,
 
     ROUTE_PALETTE: ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#f032e6','#469990','#9a6324','#42d4f4','#dcbeff','#000075','#800000'],
-    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','installGuideModal','voyageModal'],
+    MODAL_IDS: ['mainMenuModal','tidesModal','locationsModal','safeRoutesModal','aboutModal','mpModal','insertCoordModal','voyageModal'],
 
     /* ================= التهيئة ================= */
     init() {
@@ -1168,10 +1183,60 @@ applyTheme(notify = true) {
     openMenu() { this.closeAllModals(); this._show('mainMenuModal'); },
     closeMenu() { this._hide('mainMenuModal'); },
     closeAllModals() { this.MODAL_IDS.forEach(id => this._hide(id)); },
-    closeSubModals() { ['locationsModal','safeRoutesModal','aboutModal','tidesModal','installGuideModal'].forEach(id => this._hide(id)); },
+    closeSubModals() { ['locationsModal','safeRoutesModal','aboutModal','tidesModal','insertCoordModal'].forEach(id => this._hide(id)); },
 
     openTidesModal() { this.closeMenu(); this._show('tidesModal'); this.update7DaysTable(); },
-    openInstallGuideModal() { this.closeMenu(); this._show('installGuideModal'); },
+    openInsertCoordModal() {
+        this.closeMenu();
+        const latInput = document.getElementById('insertCoordLat');
+        const lngInput = document.getElementById('insertCoordLng');
+        const nameInput = document.getElementById('insertCoordName');
+        if (latInput) latInput.value = '';
+        if (lngInput) lngInput.value = '';
+        if (nameInput) nameInput.value = String(Object.keys(this.customMarkers).length + 1).padStart(3, '0');
+        this._show('insertCoordModal');
+    },
+
+    useCurrentCenterForCoord() {
+        if (!this.map) return;
+        const c = this.map.getCenter();
+        const latInput = document.getElementById('insertCoordLat');
+        const lngInput = document.getElementById('insertCoordLng');
+        if (latInput) latInput.value = c.lat.toFixed(6);
+        if (lngInput) lngInput.value = c.lng.toFixed(6);
+    },
+
+    parseInsertedCoord() {
+        const latInput = document.getElementById('insertCoordLat');
+        const lngInput = document.getElementById('insertCoordLng');
+        const lat = Number(String(latInput ? latInput.value : '').trim().replace(',', '.'));
+        const lng = Number(String(lngInput ? lngInput.value : '').trim().replace(',', '.'));
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+            this.showToast('⚠️ إحداثية غير صحيحة');
+            return null;
+        }
+        return [lat, lng];
+    },
+
+    goToInsertedCoord() {
+        const ll = this.parseInsertedCoord();
+        if (!ll) return;
+        this.closeSubModals();
+        this.map.setView(ll, 14);
+        this.showToast('📍 تم الانتقال إلى الإحداثية');
+    },
+
+    saveInsertedCoord() {
+        const ll = this.parseInsertedCoord();
+        if (!ll) return;
+        const nameInput = document.getElementById('insertCoordName');
+        const label = nameInput ? nameInput.value.trim() : '';
+        if (!label) { this.showToast('اكتب اسم الموقع أولاً'); return; }
+        this.closeSubModals();
+        this.addEditableMarker(ll, label, '📍', true, null, null);
+        this.map.setView(ll, 14);
+        this.showToast(`📍 تم حفظ: ${label}`);
+    },
 
     calculateMoonPhase(date = new Date()) {
         const nm = new Date(Date.UTC(2000, 0, 6, 18, 14, 0));
