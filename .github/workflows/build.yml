@@ -34,7 +34,7 @@ jobs:
               dest.parent.mkdir(parents=True, exist_ok=True)
               subprocess.run(['curl', '-fsSL', '--retry', '3', '-A', UA, '-o', str(dest), url], check=True)
 
-          LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
+          LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/'
           get(LEAFLET + 'leaflet.js', vendor / 'leaflet/leaflet.js')
           get(LEAFLET + 'leaflet.css', vendor / 'leaflet/leaflet.css')
           for n in ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png']:
@@ -264,7 +264,7 @@ jobs:
               dest.parent.mkdir(parents=True, exist_ok=True)
               subprocess.run(['curl', '-fsSL', '--retry', '3', '-A', UA, '-o', str(dest), url], check=True)
 
-          LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/'
+          LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/'
           get(LEAFLET + 'leaflet.js', vendor / 'leaflet/leaflet.js')
           get(LEAFLET + 'leaflet.css', vendor / 'leaflet/leaflet.css')
           for n in ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png']:
